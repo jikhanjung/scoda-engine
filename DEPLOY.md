@@ -86,3 +86,7 @@ ssh dolfinid 'docker ps --filter name=scoda-server --format "{{.Image}} {{.Ports
 - **2026-12-11 paleo-server: 0.3.14 → 0.3.15** (core 0.1.2: 같은 패키지 여러 파일이면 버전 번호로 최신 선택, devlog #075)
   - 이전 파일 4개(porifera-0.1.2, paleocore-0.1.5, ostracoda-0.1.4, bryozoa-0.1.1) 삭제 — 백업 `~/backups/scoda-server-20261211-v0310/data/` 와 sha256 일치 확인 후. `/data` 는 패키지당 파일 하나.
   - 확인: 13개 패키지 최신 버전 로드, 이전 파일은 열지 않음 (경고 로그), MCP 검색·쿼리 정상, traceback 0.
+- **2026-12-11 paleo-server: trilobase v0.3.11 패키지 6개** (엔진 0.3.15 그대로, 재시작만)
+  - brachiopoda 0.2.10, bryozoa 0.1.3, coelenterata 0.1.1, echinodermata 0.1.2, graptolithina 0.1.6, mollusca 0.1.3 — Treatise 저자·연도 분리. 백업 `~/backups/scoda-server-20261211-v0311/data/`.
+  - 이전 파일 6개는 `/data` 에 남음 (0.3.15 가 무시: 로그에 "older than … ignoring"). brachiopoda 0.2.9/0.2.10 에서 숫자 비교가 맞게 동작함을 확인.
+  - 확인: Arctomeristina AMSDEN 1978, Eurythyris CLOUD 1942, Nimbella JULLIEN 1903, Vacekia BUCKMAN 1899, trilobita 한국 31건, traceback 0.
