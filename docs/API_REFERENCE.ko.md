@@ -37,6 +37,7 @@ SCODA Desktop REST API는 `.scoda` 패키지에 포함된 데이터에 대한 �
 | `/api/provenance` | GET | 데이터 출처 |
 | `/api/display-intent` | GET | Display Intent 힌트 |
 | `/api/queries` | GET | Named Query 목록 |
+| `/api/{package}/taxa/search?q=` | GET | Taxon 이름 검색 ([규약](TAXON_SEARCH.ko.md)) |
 | `/api/queries/<name>/execute` | GET | Named Query 실행 |
 | `/api/detail/<query_name>` | GET | 단일 레코드 조회 (첫 행) |
 | `/api/composite/<view_name>` | GET | 복합 Detail 조회 |

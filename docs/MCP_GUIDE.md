@@ -11,7 +11,7 @@
 - [Overview](#overview)
 - [Installation and Setup](#installation-and-setup)
 - [MCP Tool Structure](#mcp-tool-structure)
-- [Builtin Tools (8)](#builtin-tools-8)
+- [Builtin Tools (9)](#builtin-tools-9)
 - [Dynamic Tools](#dynamic-tools)
 - [Usage Examples](#usage-examples)
 - [SCODA Principles](#scoda-principles)
@@ -25,7 +25,7 @@ The SCODA Desktop MCP server enables LLMs to query data from `.scoda` packages t
 
 ### Key Features
 
-- **8 Builtin Tools**: Available across all `.scoda` packages (metadata, provenance, queries, annotations)
+- **9 Builtin Tools**: Available across all `.scoda` packages (metadata, provenance, queries, annotations, taxon name search)
 - **Dynamic Tools**: Dynamically loaded from `mcp_tools.json` within `.scoda` packages for domain-specific tools
 - **Domain-Agnostic**: No domain-specific logic in runtime code
 - **SCODA Principles**: DB is truth, MCP is access, LLM is narration
@@ -40,7 +40,7 @@ The SCODA Desktop MCP server enables LLMs to query data from `.scoda` packages t
          ▼
 ┌───────────────────────────────────┐
 │  ScodaDesktop_mcp.exe             │
-│  - 8 builtin tools (always)      │
+│  - 9 builtin tools (always)      │
 │  - N dynamic tools (per package) │
 │  - SQL validation layer          │
 └────────┬──────────────────────────┘
@@ -168,14 +168,14 @@ The tools in the SCODA Desktop MCP server are divided into two layers:
 
 | Layer | Tool Count | Source | Description |
 |-------|-----------|--------|-------------|
-| **Builtin** | 8 (fixed) | Runtime code | Common to all `.scoda` packages |
+| **Builtin** | 9 (fixed) | Runtime code | Common to all `.scoda` packages |
 | **Dynamic** | Per package | `mcp_tools.json` | Domain-specific tools |
 
-**When `list_tools` is called**: The 8 builtin tools and the dynamic tools of every loaded package are combined and returned together.
+**When `list_tools` is called**: The 9 builtin tools and the dynamic tools of every loaded package are combined and returned together.
 
 ---
 
-## Builtin Tools (8)
+## Builtin Tools (9)
 
 General-purpose tools that are always available across all `.scoda` packages.
 Tools 1–7 take an optional `package` argument (see [Multiple Packages](#multiple-packages)).
@@ -336,6 +336,18 @@ Lists the packages the server can query.
   "note": "Several packages are loaded; pass 'package'. Available: brachiobase, trilobase"
 }
 ```
+
+---
+
+### 9. `search_taxa`
+
+Finds taxa by name, ignoring case, accents and punctuation (`ä/ö/ü` match `ae/oe/ue` and `a/o/u`). Without `package` it searches every package that follows the [taxon search convention](TAXON_SEARCH.md).
+
+**Parameters:**
+- `name` (string, required): the name or its beginning
+- `package`, `rank` (e.g. `Genus`), `match` (`auto` | `exact` | `prefix` | `contains`, default `auto`), `valid_only` (bool), `limit` (default 20, max 200): optional
+
+**Response:** each hit has `package`, `id`, `name`, `rank`, `author`, `year` and `is_valid`. It also has `synonym_of` (the names it is a junior synonym of), `synonyms` (its junior synonyms) and `detail` (the named query to call next). See [TAXON_SEARCH.md](TAXON_SEARCH.md).
 
 ---
 

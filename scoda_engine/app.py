@@ -612,6 +612,21 @@ def api_display_intent(conn: sqlite3.Connection = Depends(get_package_db)):
     return _fetch_display_intent(conn)
 
 
+@pkg_router.get('/taxa/search')
+def api_taxa_search(q: str, rank: Optional[str] = None, match: str = 'auto',
+                    valid_only: bool = False, limit: int = 20,
+                    conn: sqlite3.Connection = Depends(get_package_db)):
+    """Find taxa by name (case-, accent- and punctuation-insensitive)."""
+    from scoda_engine import taxon_search
+    try:
+        return taxon_search.search(conn, q, rank=rank, match=match,
+                                   valid_only=valid_only, limit=limit)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
 @pkg_router.get('/queries', response_model=list[QueryItem])
 def api_queries(conn: sqlite3.Connection = Depends(get_package_db)):
     """Get list of available named queries"""

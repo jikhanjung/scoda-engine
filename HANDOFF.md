@@ -104,10 +104,11 @@
 | MCP: `params_json` 선언 처리 (paleocore 목록 형식 쿼리) + v0.3.11 paleo-server 배포 | Done | `devlog/20261211_071_mcp_params_json_declaration.md` |
 | v0.3.12: overlay 읽기 전용 (`SCODA_OVERLAY_READONLY`, 운영 기본) + MCP SSE 제거, paleo-server 배포 | Done | `devlog/20261211_072_overlay_readonly_and_sse_removal.md` |
 | v0.3.13: 쿼리 목록이 `id`·`created_at` 없는 `ui_queries` (허브 10개 패키지)와 meta-package 에서 깨지던 문제 | Done | `devlog/20261211_073_query_list_minimal_schema.md` |
+| v0.3.14: taxon 이름 검색 `search_taxa` (MCP) + `/api/{pkg}/taxa/search` + 패키지 규약 `docs/TAXON_SEARCH.md` | Done | `devlog/20261211_074_taxon_name_search.md` |
 
 ### Test Status
 
-- 339 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
+- 368 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
 - `tests/test_mcp_multi.py` (17 tests) — 여러 패키지 MCP dispatch, stdio, Streamable HTTP
 - MCP 서브프로세스 테스트는 `sys.executable`로 서버를 띄움 → venv 활성화 없이도 통과
 - `TestMetaPackage` (9 tests) in `tests/test_runtime.py` — kind 인식, meta/tree·bindings·composite-tree
@@ -122,9 +123,14 @@
 
 ### Recent Sessions (2026-03-14 ~ 2026-12-11) Summary
 
+**2026-12-11: v0.3.14 — taxon 이름 검색**
+1. MCP 기본 도구 `search_taxa`, 웹 API `/api/{pkg}/taxa/search`. 패키지는 `docs/TAXON_SEARCH.md` 규약(`taxon` 표, junior→senior `SYNONYM_OF`, `taxon_detail`)을 따르면 된다. PaperMeister 의 genera_list 캐시 프록시를 대체할 수 있다.
+2. Treatise 4개 패키지 이명 방향 수정 배포 (trilobase v0.3.8: brachiopoda 0.2.8, graptolithina 0.1.4, mollusca 0.1.1, porifera 0.1.1).
+3. 남은 데이터 문제(trilobase): Kloucekia/Kloučekia, Pfluckeria/Pflückeria 중복, brachiopoda 키릴 글자 이름 7개, 잔여물 taxon(`P.`, `=`, `scope:` …).
+
 **2026-12-11: v0.3.13 — 쿼리 목록 수정**
 1. 10개 패키지의 `ui_queries` 에 `id`·`created_at` 이 없어 `list_available_queries`·`/queries` 가 오류 → 있는 칼럼만 읽음. meta-package 는 빈 목록. paleo-server 배포.
-2. PaperMeister 0.22.3 이 SCODA MCP(`172.16.116.98:8080/mcp`, 읽기 전용) 사용 중. 이름 검색 쿼리(대소문자·악센트·움라우트 무시)가 없어 PaperMeister 가 목록을 캐시해 프록시함 → 패키지/엔진에 이름 검색 추가 검토 (제안, 미착수).
+2. PaperMeister 0.22.3 이 SCODA MCP(`172.16.116.98:8080/mcp`, 읽기 전용) 사용 중.
 
 **2026-12-11: v0.3.12 — overlay 읽기 전용 + SSE 제거**
 1. 운영 웹 서버는 overlay(annotation, preference)를 방문자 모두가 공유 → `SCODA_OVERLAY_READONLY=1` 기본 (웹 API 403, 뷰어 폼 숨김, MCP 쓰기 도구 숨김). 데스크톱은 기본 0.
@@ -300,7 +306,7 @@ core/scoda_engine_core/     # PyPI: scoda-engine-core v0.1.1 (pure stdlib, zero 
 ├── hub_client.py           # Hub: fetch index, compare, download, SSL fallback
 └── validate_manifest.py    # Manifest validator/linter (pure functions)
 
-scoda_engine/               # PyPI: scoda-engine v0.3.13 (desktop/server)
+scoda_engine/               # PyPI: scoda-engine v0.3.14 (desktop/server)
 ├── scoda_package.py        # Backward-compat shim → scoda_engine_core
 ├── app.py                  # FastAPI web server (multi-package APIRouter + CRUD)
 ├── entity_schema.py        # P21: FieldDef/EntitySchema parser + validation

@@ -73,3 +73,6 @@ ssh dolfinid 'docker ps --filter name=scoda-server --format "{{.Image}} {{.Ports
 - **2026-12-11 paleo-server: 0.3.12 → 0.3.13** (쿼리 목록 최소 스키마 대응, devlog #073)
   - 10개 패키지 `list_available_queries` "no such column: id" 와 웹 `/queries` 500 해결, paleobase `/queries` 빈 목록.
   - 확인: 웹 13개 200, MCP 12개 목록 반환, traceback 0.
+- **2026-12-11 paleo-server: 0.3.13 → 0.3.14** (taxon 이름 검색 `search_taxa`, devlog #074)
+  - 같은 날 trilobase v0.3.8 패키지 반영 (brachiopoda 0.2.8, graptolithina 0.1.4, mollusca 0.1.1, porifera 0.1.1; trilobase 세션이 `/data` 에 배치, 이전 파일은 `~/backups/scoda-server-20261211/data/`).
+  - 확인: MCP 도구 7개 (읽기 전용이라 쓰기 2개 숨김), `pharetra` → brachiopoda (is_valid 0, synonym_of Lingula), `cladograptus` → Didymograptus, `snajdria` → Šnajdria, 웹 `/api/graptolithina/taxa/search` 200, traceback 0.

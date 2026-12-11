@@ -429,6 +429,53 @@ def list_available_queries(package: str = None) -> list[dict]:
         conn.close()
 
 
+def search_taxa(name: str, package: str = None, rank: str = None, match: str = 'auto',
+                valid_only: bool = False, limit: int = 20) -> dict:
+    """Find taxa by name in one package, or in every searchable package when none is named."""
+    from scoda_engine import taxon_search
+
+    if package:
+        targets = [_resolve_package(package)]
+    elif _legacy_configured() and get_active_package_name() is None:
+        targets = [None]
+    else:
+        targets = sorted(_data_package_names()) or [None]
+    limit = max(1, min(int(limit or 20), taxon_search.MAX_LIMIT))
+
+    found, searched, skipped = [], [], []
+    for pkg in targets:
+        conn = _connect(pkg)
+        try:
+            res = taxon_search.search(conn, name, rank=rank, match=match,
+                                      valid_only=valid_only, limit=limit)
+        except LookupError:
+            if package or len(targets) == 1:
+                raise
+            skipped.append(pkg)
+            continue
+        finally:
+            conn.close()
+        searched.append(pkg)
+        found.append((pkg, res))
+
+    # 'auto' across packages: if any package matched exactly, prefix hits elsewhere are noise.
+    if match == 'auto' and any(r['match'] == 'exact' and r['total'] for _, r in found):
+        found = [(p, r) for p, r in found if r['match'] == 'exact']
+    used = sorted({r['match'] for _, r in found if r['total']}) or [match]
+
+    results, total = [], 0
+    for pkg, res in found:
+        total += res['total']
+        results.extend({'package': pkg, **row} if pkg else row for row in res['results'])
+    out = {'query': name, 'match': used[0] if len(used) == 1 else used,
+           'searched': searched, 'total': total, 'results': results[:limit]}
+    if skipped:
+        out['not_searchable'] = skipped
+    if total > len(out['results']):
+        out['truncated'] = True
+    return out
+
+
 def list_packages() -> dict:
     """List the packages this server can query, and which one is the default."""
     try:
@@ -482,7 +529,7 @@ _BUILTIN_TOOL_NAMES = {
     'execute_named_query', 'list_available_queries',
     'get_metadata', 'get_provenance',
     'get_annotations', 'add_annotation', 'delete_annotation',
-    'list_packages',
+    'list_packages', 'search_taxa',
 }
 
 _PACKAGE_PROPERTY = {
@@ -530,6 +577,30 @@ def _get_builtin_tools():
                 "call names none, and each package's domain-specific tools."
             ),
             inputSchema={"type": "object", "properties": {}, "required": []}
+        ),
+        Tool(
+            name="search_taxa",
+            description=(
+                "Find taxa (genus, family, ...) by name. Ignores case, accents and punctuation; "
+                "ä/ö/ü match ae/oe/ue and a/o/u. Without 'package' it searches every package. "
+                "Each hit has id, name, rank, author, year, is_valid, the names it is a junior "
+                "synonym of (synonym_of) and its junior synonyms (synonyms), and the named query "
+                "to call for details (detail)."
+            ),
+            inputSchema=_with_package_arg({
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "Taxon name or its beginning."},
+                    "rank": {"type": "string", "description": "Optional rank filter, e.g. Genus or Family."},
+                    "match": {"type": "string", "enum": ["auto", "exact", "prefix", "contains"],
+                              "default": "auto",
+                              "description": "auto: exact matches, or prefix matches when there are none."},
+                    "valid_only": {"type": "boolean", "default": False,
+                                   "description": "Leave out names marked invalid (is_valid = 0)."},
+                    "limit": {"type": "integer", "default": 20, "minimum": 1, "maximum": 200},
+                },
+                "required": ["name"],
+            }, names),
         ),
         Tool(
             name="execute_named_query",
@@ -735,6 +806,8 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
         return _text(_dispatch(name, arguments))
     except PackageSelectionError as e:
         return _text({"error": str(e)})
+    except (ValueError, LookupError) as e:  # bad arguments / package lacks the convention
+        return _text({"error": str(e)})
     except Exception as e:
         logger.exception("MCP tool %s failed", name)
         return _text({"error": f"{type(e).__name__}: {e}"})
@@ -749,6 +822,10 @@ def _dispatch(name, arguments):
     # --- Built-in tools ---
     if name == "list_packages":
         return list_packages()
+    if name == "search_taxa":
+        return search_taxa(arguments.get("name"), package, arguments.get("rank"),
+                           arguments.get("match") or 'auto', bool(arguments.get("valid_only")),
+                           arguments.get("limit") or 20)
     if name == "execute_named_query":
         return execute_named_query(arguments.get("query_name"), arguments.get("params"), package)
     if name == "get_metadata":

@@ -37,6 +37,7 @@ The SCODA Desktop REST API provides programmatic access to data contained in `.s
 | `/api/provenance` | GET | Data provenance |
 | `/api/display-intent` | GET | Display Intent hints |
 | `/api/queries` | GET | Named Query list |
+| `/api/{package}/taxa/search?q=` | GET | Taxon name search ([convention](TAXON_SEARCH.md)) |
 | `/api/queries/<name>/execute` | GET | Execute Named Query |
 | `/api/detail/<query_name>` | GET | Single record lookup (first row) |
 | `/api/composite/<view_name>` | GET | Composite Detail lookup |

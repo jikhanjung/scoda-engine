@@ -50,6 +50,7 @@ nav:
   - Guides:
       - API Reference: API_REFERENCE.md
       - MCP Guide: MCP_GUIDE.md
+      - Taxon Search Convention: TAXON_SEARCH.md
       - Hub Manifest Spec: HUB_MANIFEST_SPEC.md
       - Release Guide: RELEASE_GUIDE.md
 

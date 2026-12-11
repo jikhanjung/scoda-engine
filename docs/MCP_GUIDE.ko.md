@@ -11,7 +11,7 @@
 - [개요](#개요)
 - [설치 및 설정](#설치-및-설정)
 - [MCP 도구 구조](#mcp-도구-구조)
-- [Builtin 도구 (8개)](#builtin-도구-8개)
+- [Builtin 도구 (9개)](#builtin-도구-9개)
 - [Dynamic 도구](#dynamic-도구)
 - [사용 예시](#사용-예시)
 - [SCODA 원칙](#scoda-원칙)
@@ -25,7 +25,7 @@ SCODA Desktop MCP 서버는 **Model Context Protocol**을 통해 LLM이 `.scoda`
 
 ### 주요 특징
 
-- **7개 Builtin 도구**: 모든 `.scoda` 패키지에서 공통으로 사용 가능 (metadata, provenance, queries, annotations)
+- **9개 Builtin 도구**: 모든 `.scoda` 패키지에서 공통으로 사용 가능 (metadata, provenance, queries, annotations, taxon 이름 검색)
 - **Dynamic 도구**: `.scoda` 패키지의 `mcp_tools.json`에서 도메인별 도구를 동적 로드
 - **도메인 무관(Domain-Agnostic)**: 런타임 코드에 도메인 전용 로직 없음
 - **SCODA 원칙 준수**: DB is truth, MCP is access, LLM is narration
@@ -40,7 +40,7 @@ SCODA Desktop MCP 서버는 **Model Context Protocol**을 통해 LLM이 `.scoda`
          ▼
 ┌───────────────────────────────────┐
 │  ScodaDesktop_mcp.exe             │
-│  - 8 builtin tools (항상 제공)    │
+│  - 9 builtin tools (항상 제공)    │
 │  - N dynamic tools (패키지별)     │
 │  - SQL validation layer          │
 └────────┬──────────────────────────┘
@@ -164,14 +164,14 @@ SCODA Desktop MCP 서버의 도구는 두 계층으로 나뉩니다:
 
 | 계층 | 도구 수 | 출처 | 설명 |
 |------|---------|------|------|
-| **Builtin** | 8개 (고정) | 런타임 코드 | 모든 `.scoda` 패키지에 공통 |
+| **Builtin** | 9개 (고정) | 런타임 코드 | 모든 `.scoda` 패키지에 공통 |
 | **Dynamic** | 패키지별 | `mcp_tools.json` | 도메인 전용 도구 |
 
-**`list_tools` 호출 시**: Builtin 8개 + 로드된 모든 패키지의 Dynamic 도구가 합쳐져 반환됩니다.
+**`list_tools` 호출 시**: Builtin 9개 + 로드된 모든 패키지의 Dynamic 도구가 합쳐져 반환됩니다.
 
 ---
 
-## Builtin 도구 (8개)
+## Builtin 도구 (9개)
 
 모든 `.scoda` 패키지에서 항상 사용 가능한 범용 도구입니다.
 1–7번 도구는 선택 인자 `package`를 받습니다 ([여러 패키지](#여러-패키지) 참고).
@@ -333,6 +333,18 @@ SCODA artifact 메타데이터를 조회합니다.
   "note": "Several packages are loaded; pass 'package'. Available: brachiobase, trilobase"
 }
 ```
+
+---
+
+### 9. `search_taxa`
+
+taxon을 이름으로 찾는다. 대소문자·악센트·문장부호를 무시하고, `ä/ö/ü`는 `ae/oe/ue`와 `a/o/u` 모두와 맞는다. `package`를 빼면 [taxon 검색 규약](TAXON_SEARCH.ko.md)을 따르는 모든 패키지를 검색한다.
+
+**파라미터:**
+- `name` (string, 필수): 이름 또는 이름의 앞부분
+- `package`, `rank` (예: `Genus`), `match` (`auto` | `exact` | `prefix` | `contains`, 기본 `auto`), `valid_only` (bool), `limit` (기본 20, 최대 200): 선택
+
+**응답:** 결과마다 `package`, `id`, `name`, `rank`, `author`, `year`, `is_valid`가 있다. 또 `synonym_of`(이 이름이 하위 이명으로 딸린 이름), `synonyms`(이 이름의 하위 이명), `detail`(다음에 부를 named query)이 붙는다. [TAXON_SEARCH.ko.md](TAXON_SEARCH.ko.md) 참고.
 
 ---
 

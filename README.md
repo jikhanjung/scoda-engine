@@ -24,7 +24,7 @@ A `.scoda` package bundles:
 - **CRUD framework**: manifest-driven entity editing with FK autocomplete, constraints, and hooks
 - **3-DB architecture**: canonical (read-only) + overlay (user edits) + dependency (ATTACH)
 - **Mobile responsive**: hamburger menu, slide-out tree drawer, adaptive controls
-- **MCP server**: 8 built-in tools + dynamic tools from `.scoda` packages, multi-package aware (stdio, Streamable HTTP)
+- **MCP server**: 9 built-in tools (incl. taxon name search) + dynamic tools from `.scoda` packages, multi-package aware (stdio, Streamable HTTP)
 - **Hub integration**: static registry for package discovery, download, and auto-update
 - **Docker deployment**: production-ready with gunicorn
 - **Offline support**: all vendor JS/CSS bundled (D3, Bootstrap, icons)

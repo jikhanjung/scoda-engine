@@ -51,6 +51,7 @@ scoda-engine/
 │   ├── entity_schema.py        # FieldDef/EntitySchema parser + validation
 │   ├── crud_engine.py          # Generic CRUD engine (FK, constraints, hooks)
 │   ├── mcp_server.py           # MCP server (stdio/Streamable HTTP)
+│   ├── taxon_search.py         # Taxon name search (folding, convention: docs/TAXON_SEARCH.md)
 │   ├── gui.py                  # Tkinter GUI
 │   ├── serve.py                # uvicorn launcher
 │   ├── serve_web.py            # Production web launcher (gunicorn/Docker)
@@ -89,7 +90,7 @@ scoda-engine/
 - **Manifest-driven UI**: Views, detail modals, and actions defined in DB `ui_manifest`
 - **Named queries**: SQL in `ui_queries` table, executed via `/api/{package}/queries/<name>/execute`
 - **Composite detail**: `/api/{package}/composite/<view>?id=N` assembles multi-query responses
-- **MCP tools**: Built-in (8, incl. `list_packages`) + dynamic from `mcp_tools.json` of every loaded package; tools take optional `package`
+- **MCP tools**: Built-in (9, incl. `list_packages`, `search_taxa`) + dynamic from `mcp_tools.json` of every loaded package; tools take optional `package`
 - **3-DB architecture**: canonical (main) + overlay (user annotations) + dependency (ATTACH)
 - **Meta-package**: `kind: "meta-package"` — `meta_tree.json` + `package_bindings.json`으로 하위 패키지 집약, D3 radial tree 시각화
 
