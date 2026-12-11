@@ -70,3 +70,6 @@ ssh dolfinid 'docker ps --filter name=scoda-server --format "{{.Image}} {{.Ports
   - `SCODA_OVERLAY_READONLY=1` (compose 기본): annotation·preference 쓰기 403, MCP 쓰기 도구 숨김. 풀려면 `deploy/.env` 에 `SCODA_OVERLAY_READONLY=0`.
   - `/mcp/sse` 없음 — MCP 는 `/mcp` (Streamable HTTP) 만.
   - 확인: healthy 0.3.12, 쓰기 3종 403, GET 200, MCP 도구 6개, trilobita South Korea 31건.
+- **2026-12-11 paleo-server: 0.3.12 → 0.3.13** (쿼리 목록 최소 스키마 대응, devlog #073)
+  - 10개 패키지 `list_available_queries` "no such column: id" 와 웹 `/queries` 500 해결, paleobase `/queries` 빈 목록.
+  - 확인: 웹 13개 200, MCP 12개 목록 반환, traceback 0.

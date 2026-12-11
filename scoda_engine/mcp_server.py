@@ -418,13 +418,13 @@ def list_available_queries(package: str = None) -> list[dict]:
     """Get list of available named queries."""
     _, conn = _open_db(package)
     try:
-        cursor = conn.cursor()
-        cursor.execute("""
-            SELECT id, name, description, params_json, created_at
-            FROM ui_queries
-            ORDER BY name
-        """)
-        return [row_to_dict(q) for q in cursor.fetchall()]
+        # Packages differ: only name/sql are required columns of ui_queries.
+        cols = {r[1] for r in conn.execute("PRAGMA main.table_info(ui_queries)")}
+        wanted = [c for c in ('id', 'name', 'description', 'params_json', 'created_at')
+                  if c in cols]
+        rows = conn.execute(
+            f"SELECT {', '.join(wanted)} FROM main.ui_queries ORDER BY name").fetchall()
+        return [row_to_dict(q) for q in rows]
     finally:
         conn.close()
 

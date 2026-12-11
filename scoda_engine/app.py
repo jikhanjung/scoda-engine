@@ -95,11 +95,11 @@ class DisplayIntentItem(BaseModel):
     priority: int = 0
 
 class QueryItem(BaseModel):
-    id: int
+    id: Optional[int] = None
     name: str
     description: Optional[str] = None
     params: Optional[str] = None
-    created_at: str
+    created_at: Optional[str] = None
 
 class QueryResult(BaseModel):
     query: str
@@ -322,18 +322,23 @@ def _fetch_display_intent(conn):
 
 def _fetch_queries(conn):
     """Fetch named queries list from a DB connection."""
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT id, name, description, params_json, created_at
-        FROM ui_queries ORDER BY name
-    """)
-    return [{
-        'id': q['id'],
-        'name': q['name'],
-        'description': q['description'],
-        'params': q['params_json'],
-        'created_at': q['created_at']
-    } for q in cursor.fetchall()]
+    # Packages differ: only name/sql are required; id, description,
+    # params_json and created_at may be absent.
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                        "AND name='ui_queries'").fetchone():
+        return []  # meta-packages have no named queries
+    rows = conn.execute("SELECT * FROM ui_queries ORDER BY name").fetchall()
+    out = []
+    for q in rows:
+        keys = q.keys()
+        out.append({
+            'id': q['id'] if 'id' in keys else None,
+            'name': q['name'],
+            'description': q['description'] if 'description' in keys else None,
+            'params': q['params_json'] if 'params_json' in keys else None,
+            'created_at': q['created_at'] if 'created_at' in keys else None,
+        })
+    return out
 
 
 def _execute_query(conn, query_name, params):

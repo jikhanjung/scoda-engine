@@ -284,6 +284,26 @@ class TestParamsJsonDeclaration:
         yield c
         c.close()
 
+    def test_list_queries_minimal_schema(self, conn, tmp_path, monkeypatch):
+        """ui_queries with only name/sql/params_json (10 hub packages): no 'no such column: id'."""
+        from scoda_engine import mcp_server
+        from scoda_engine.app import _fetch_queries
+        qs = _fetch_queries(conn)
+        assert [q["name"] for q in qs] == ["bad_json", "by_id_list", "by_id_map", "optional"]
+        assert qs[0]["id"] is None and qs[0]["created_at"] is None
+        assert _fetch_queries(sqlite3.connect(":memory:")) == []  # no ui_queries table
+        db = tmp_path / "q.db"
+        conn.commit()
+        conn.execute(f"VACUUM INTO '{db}'")
+        def _open(package=None):
+            c = sqlite3.connect(db)
+            c.row_factory = sqlite3.Row
+            return None, c
+        monkeypatch.setattr(mcp_server, "_open_db", _open)
+        rows = mcp_server.list_available_queries()
+        assert [r["name"] for r in rows][:2] == ["bad_json", "by_id_list"]
+        assert set(rows[0]) == {"name", "params_json"}
+
     def test_list_form(self, conn):
         from scoda_engine.mcp_server import _execute_named_query_internal
         r = _execute_named_query_internal(conn, "by_id_list", {"id": 1})
