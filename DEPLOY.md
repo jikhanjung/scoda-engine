@@ -76,3 +76,6 @@ ssh dolfinid 'docker ps --filter name=scoda-server --format "{{.Image}} {{.Ports
 - **2026-12-11 paleo-server: 0.3.13 → 0.3.14** (taxon 이름 검색 `search_taxa`, devlog #074)
   - 같은 날 trilobase v0.3.8 패키지 반영 (brachiopoda 0.2.8, graptolithina 0.1.4, mollusca 0.1.1, porifera 0.1.1; trilobase 세션이 `/data` 에 배치, 이전 파일은 `~/backups/scoda-server-20261211/data/`).
   - 확인: MCP 도구 7개 (읽기 전용이라 쓰기 2개 숨김), `pharetra` → brachiopoda (is_valid 0, synonym_of Lingula), `cladograptus` → Didymograptus, `snajdria` → Šnajdria, 웹 `/api/graptolithina/taxa/search` 200, traceback 0.
+- **2026-12-11 paleo-server: trilobase v0.3.9 패키지 10개** (엔진 0.3.14 그대로, 컨테이너 재시작만)
+  - trilobita 0.3.7, brachiopoda 0.2.9, graptolithina 0.1.5, mollusca 0.1.2, porifera 0.1.2, bryozoa 0.1.1, echinodermata 0.1.1, hexapoda 0.1.1, ostracoda 0.1.4, chelicerata 0.1.4 — `docs/TAXON_SEARCH.md` 이름 규칙 적용 (중복·키릴 글자·잔여물 taxon 정리). trilobase 세션이 `/data` 배치, 이전 파일은 `~/backups/scoda-server-20261211-v039/data/`.
+  - 확인 (`search_taxa`): Kloucekia/Kloučekia → 1행 (id 2514), Tetratomia·Piarorhynchiinae·Pfluckeria 검색됨, "P."·"and"·"scope:" 없음, Pharetra synonym_of Lingula 유지, traceback 0. taxon id 는 패키지 버전마다 바뀐다.

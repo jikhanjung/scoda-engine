@@ -126,7 +126,7 @@
 **2026-12-11: v0.3.14 — taxon 이름 검색**
 1. MCP 기본 도구 `search_taxa`, 웹 API `/api/{pkg}/taxa/search`. 패키지는 `docs/TAXON_SEARCH.md` 규약(`taxon` 표, junior→senior `SYNONYM_OF`, `taxon_detail`)을 따르면 된다. PaperMeister 의 genera_list 캐시 프록시를 대체할 수 있다.
 2. Treatise 4개 패키지 이명 방향 수정 배포 (trilobase v0.3.8: brachiopoda 0.2.8, graptolithina 0.1.4, mollusca 0.1.1, porifera 0.1.1).
-3. 남은 데이터 문제(trilobase): Kloucekia/Kloučekia, Pfluckeria/Pflückeria 중복, brachiopoda 키릴 글자 이름 7개, 잔여물 taxon(`P.`, `=`, `scope:` …).
+3. trilobase v0.3.9 (패키지 10개)가 이름 규칙을 적용해 중복·키릴 글자·잔여물 taxon 을 정리했다. paleo-server 반영 완료. taxon id 는 패키지 버전마다 바뀐다.
 
 **2026-12-11: v0.3.13 — 쿼리 목록 수정**
 1. 10개 패키지의 `ui_queries` 에 `id`·`created_at` 이 없어 `list_available_queries`·`/queries` 가 오류 → 있는 칼럼만 읽음. meta-package 는 빈 목록. paleo-server 배포.
