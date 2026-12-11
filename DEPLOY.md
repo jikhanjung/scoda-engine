@@ -79,3 +79,7 @@ ssh dolfinid 'docker ps --filter name=scoda-server --format "{{.Image}} {{.Ports
 - **2026-12-11 paleo-server: trilobase v0.3.9 패키지 10개** (엔진 0.3.14 그대로, 컨테이너 재시작만)
   - trilobita 0.3.7, brachiopoda 0.2.9, graptolithina 0.1.5, mollusca 0.1.2, porifera 0.1.2, bryozoa 0.1.1, echinodermata 0.1.1, hexapoda 0.1.1, ostracoda 0.1.4, chelicerata 0.1.4 — `docs/TAXON_SEARCH.md` 이름 규칙 적용 (중복·키릴 글자·잔여물 taxon 정리). trilobase 세션이 `/data` 배치, 이전 파일은 `~/backups/scoda-server-20261211-v039/data/`.
   - 확인 (`search_taxa`): Kloucekia/Kloučekia → 1행 (id 2514), Tetratomia·Piarorhynchiinae·Pfluckeria 검색됨, "P."·"and"·"scope:" 없음, Pharetra synonym_of Lingula 유지, traceback 0. taxon id 는 패키지 버전마다 바뀐다.
+- **2026-12-11 paleo-server: trilobase v0.3.10 패키지 4개** (엔진 0.3.14 그대로, 재시작만)
+  - porifera 0.1.3 (분류 프로필 3개), paleocore 0.1.6 (PRECAM), ostracoda 0.1.5, bryozoa 0.1.2. 백업 `~/backups/scoda-server-20261211-v0310/data/`.
+  - 이전 파일(porifera-0.1.2, paleocore-0.1.5, ostracoda-0.1.4, bryozoa-0.1.1)이 `/data` 에 남아 있음 — 삭제는 사용자 결정. 레지스트리는 파일 이름 정렬의 마지막을 쓰므로 지금은 새 버전이 로드됨 (확인). 단 정렬이 문자열 기준이라 `0.1.10` < `0.1.9` 로 잘못 고를 수 있음 (엔진 미수정).
+  - 확인: porifera 프로필 3개, Valhalla DELAUB. 1955, Girtyocoelia 프로필 3 Enoplocoeliinae, paleocore `temporal_ranges_list` PRECAM, Hesperidella·Arthrostylus 검색됨, trilobita 한국 31건, traceback 0.
