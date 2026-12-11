@@ -6,6 +6,7 @@ Dynamic tools (from mcp_tools.json) are tested in test_runtime.py.
 """
 import json
 import os
+import sys
 import pytest
 from contextlib import asynccontextmanager
 from mcp.client.session import ClientSession
@@ -17,7 +18,7 @@ async def create_session(db_path):
     """Create a fresh MCP client session pointing at the given DB."""
     env = {**os.environ, 'SCODA_DB_PATH': db_path}
     server_params = StdioServerParameters(
-        command="python3",
+        command=sys.executable,
         args=["-m", "scoda_engine.mcp_server"],
         env=env,
     )

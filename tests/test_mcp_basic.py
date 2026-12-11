@@ -5,6 +5,7 @@ Tests that all 7 builtin tools are properly implemented and connected.
 """
 import asyncio
 import json
+import sys
 from mcp.client.session import ClientSession
 from mcp.client.stdio import stdio_client, StdioServerParameters
 
@@ -14,7 +15,7 @@ async def test_mcp_server():
     print("Starting MCP server test...")
 
     server_params = StdioServerParameters(
-        command="python3",
+        command=sys.executable,
         args=["-m", "scoda_engine.mcp_server"]
     )
 
