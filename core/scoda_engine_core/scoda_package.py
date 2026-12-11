@@ -49,6 +49,59 @@ class ScodaDependencyError(ScodaPackageError):
 # A. ScodaPackage class
 # ---------------------------------------------------------------------------
 
+def _read_manifest(scoda_path):
+    """Read manifest.json from a .scoda file without extracting it (None if unreadable)."""
+    try:
+        with zipfile.ZipFile(scoda_path, 'r') as zf:
+            return json.loads(zf.read('manifest.json'))
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+        return None
+
+
+def _version_key(version):
+    try:
+        return _parse_semver(version)
+    except ValueError:
+        return (-1, -1, -1)
+
+
+def _newest_per_name(scoda_paths):
+    """Keep one .scoda file per package name: the one with the highest version.
+
+    Versions are compared as numbers (0.1.10 > 0.1.9), not as text. Files
+    whose manifest cannot be read are kept so that opening them reports why.
+    Older files of the same package are logged and left unopened.
+    """
+    best = {}       # name -> (version key, path)
+    unreadable = []
+    for path in sorted(scoda_paths):
+        manifest = _read_manifest(path)
+        name = manifest.get('name') if isinstance(manifest, dict) else None
+        if not name:
+            unreadable.append(path)
+            continue
+        key = _version_key(manifest.get('version'))
+        current = best.get(name)
+        if current is None or key >= current[0]:
+            if current is not None:
+                logger.warning("Package %s: %s is older than %s; ignoring the older file",
+                               name, os.path.basename(current[1]), os.path.basename(path))
+            best[name] = (key, path)
+        else:
+            logger.warning("Package %s: %s is older than %s; ignoring the older file",
+                           name, os.path.basename(path), os.path.basename(current[1]))
+    return sorted([p for _, p in best.values()] + unreadable)
+
+
+def _latest_versioned(directory, name):
+    """Path of the newest ``<name>-*.scoda`` in ``directory`` (by version), or None."""
+    candidates = [p for p in glob_mod.glob(os.path.join(directory, f'{name}-*.scoda'))
+                  if (_read_manifest(p) or {}).get('name', name) == name]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda p: (_version_key((_read_manifest(p) or {}).get('version')), p))
+
+
 class ScodaPackage:
     """Read/write .scoda ZIP-based data packages."""
 
@@ -363,7 +416,7 @@ class PackageRegistry:
         new_packages = {}
 
         # Find .scoda files
-        scoda_files = sorted(glob_mod.glob(os.path.join(directory, '*.scoda')))
+        scoda_files = _newest_per_name(glob_mod.glob(os.path.join(directory, '*.scoda')))
 
         for scoda_path in scoda_files:
             try:
@@ -614,9 +667,7 @@ class PackageRegistry:
                 continue
             dep_scoda = os.path.join(scoda_dir, f'{dep_name}.scoda')
             if not os.path.exists(dep_scoda):
-                candidates = sorted(glob_mod.glob(
-                    os.path.join(scoda_dir, f'{dep_name}-*.scoda')))
-                dep_scoda = candidates[-1] if candidates else dep_scoda
+                dep_scoda = _latest_versioned(scoda_dir, dep_name) or dep_scoda
             if os.path.exists(dep_scoda):
                 try:
                     dep_pkg = ScodaPackage(dep_scoda)
@@ -842,9 +893,7 @@ def _resolve_dependencies(base_dir):
             dep_scoda = os.path.join(base_dir, f'{dep_name}.scoda')
             if not os.path.exists(dep_scoda):
                 # Try versioned pattern: name-version.scoda
-                candidates = sorted(glob_mod.glob(
-                    os.path.join(base_dir, f'{dep_name}-*.scoda')))
-                dep_scoda = candidates[-1] if candidates else dep_scoda  # latest
+                dep_scoda = _latest_versioned(base_dir, dep_name) or dep_scoda
             dep_db = os.path.join(base_dir, f'{dep_name}.db')
             if os.path.exists(dep_scoda):
                 try:
@@ -879,9 +928,7 @@ def _resolve_dependencies(base_dir):
         # Try exact name first, then versioned pattern, then .db
         pc_scoda = os.path.join(base_dir, 'paleocore.scoda')
         if not os.path.exists(pc_scoda):
-            pc_candidates = sorted(glob_mod.glob(
-                os.path.join(base_dir, 'paleocore-*.scoda')))
-            pc_scoda = pc_candidates[-1] if pc_candidates else pc_scoda
+            pc_scoda = _latest_versioned(base_dir, 'paleocore') or pc_scoda
         pc_db = os.path.join(base_dir, 'paleocore.db')
 
         if os.path.exists(pc_scoda):

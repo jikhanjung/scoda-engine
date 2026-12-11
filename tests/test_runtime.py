@@ -842,6 +842,26 @@ class TestPackageRegistry:
         assert 'sample-data' in names
         reg.close_all()
 
+    def test_scan_keeps_newest_version_numerically(self, generic_db, tmp_path):
+        """Two files of one package: the higher version wins (0.1.10 > 0.1.9), the older stays closed."""
+        canonical_db_path, _ = generic_db
+        pkg_dir = tmp_path / "pkg_versions"
+        pkg_dir.mkdir()
+        for ver in ("0.1.9", "0.1.10", "0.1.2"):
+            ScodaPackage.create(canonical_db_path, str(pkg_dir / f"sample-data-{ver}.scoda"),
+                                metadata={"version": ver})
+
+        from scoda_engine_core import PackageRegistry
+        from scoda_engine_core.scoda_package import _latest_versioned
+        reg = PackageRegistry()
+        reg.scan(str(pkg_dir))
+        pkgs = {p['name']: p for p in reg.list_packages()}
+        assert pkgs['sample-data']['version'] == "0.1.10"
+        assert len(pkgs) == 1
+        assert os.path.basename(_latest_versioned(str(pkg_dir), "sample-data")) == "sample-data-0.1.10.scoda"
+        assert _latest_versioned(str(pkg_dir), "nothing") is None
+        reg.close_all()
+
     def test_open_package_db_connection(self, generic_db, tmp_path):
         """get_db() should return a working connection for a scanned package."""
         canonical_db_path, overlay_db_path = generic_db

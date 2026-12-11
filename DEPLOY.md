@@ -83,3 +83,6 @@ ssh dolfinid 'docker ps --filter name=scoda-server --format "{{.Image}} {{.Ports
   - porifera 0.1.3 (분류 프로필 3개), paleocore 0.1.6 (PRECAM), ostracoda 0.1.5, bryozoa 0.1.2. 백업 `~/backups/scoda-server-20261211-v0310/data/`.
   - 이전 파일(porifera-0.1.2, paleocore-0.1.5, ostracoda-0.1.4, bryozoa-0.1.1)이 `/data` 에 남아 있음 — 삭제는 사용자 결정. 레지스트리는 파일 이름 정렬의 마지막을 쓰므로 지금은 새 버전이 로드됨 (확인). 단 정렬이 문자열 기준이라 `0.1.10` < `0.1.9` 로 잘못 고를 수 있음 (엔진 미수정).
   - 확인: porifera 프로필 3개, Valhalla DELAUB. 1955, Girtyocoelia 프로필 3 Enoplocoeliinae, paleocore `temporal_ranges_list` PRECAM, Hesperidella·Arthrostylus 검색됨, trilobita 한국 31건, traceback 0.
+- **2026-12-11 paleo-server: 0.3.14 → 0.3.15** (core 0.1.2: 같은 패키지 여러 파일이면 버전 번호로 최신 선택, devlog #075)
+  - 이전 파일 4개(porifera-0.1.2, paleocore-0.1.5, ostracoda-0.1.4, bryozoa-0.1.1) 삭제 — 백업 `~/backups/scoda-server-20261211-v0310/data/` 와 sha256 일치 확인 후. `/data` 는 패키지당 파일 하나.
+  - 확인: 13개 패키지 최신 버전 로드, 이전 파일은 열지 않음 (경고 로그), MCP 검색·쿼리 정상, traceback 0.

@@ -105,10 +105,11 @@
 | v0.3.12: overlay 읽기 전용 (`SCODA_OVERLAY_READONLY`, 운영 기본) + MCP SSE 제거, paleo-server 배포 | Done | `devlog/20261211_072_overlay_readonly_and_sse_removal.md` |
 | v0.3.13: 쿼리 목록이 `id`·`created_at` 없는 `ui_queries` (허브 10개 패키지)와 meta-package 에서 깨지던 문제 | Done | `devlog/20261211_073_query_list_minimal_schema.md` |
 | v0.3.14: taxon 이름 검색 `search_taxa` (MCP) + `/api/{pkg}/taxa/search` + 패키지 규약 `docs/TAXON_SEARCH.md` | Done | `devlog/20261211_074_taxon_name_search.md` |
+| v0.3.15 (core 0.1.2): 같은 패키지 파일이 여럿이면 버전 번호로 최신 선택, 이전 파일은 열지 않음 | Done | `devlog/20261211_075_newest_package_version.md` |
 
 ### Test Status
 
-- 368 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
+- 369 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
 - `tests/test_mcp_multi.py` (17 tests) — 여러 패키지 MCP dispatch, stdio, Streamable HTTP
 - MCP 서브프로세스 테스트는 `sys.executable`로 서버를 띄움 → venv 활성화 없이도 통과
 - `TestMetaPackage` (9 tests) in `tests/test_runtime.py` — kind 인식, meta/tree·bindings·composite-tree
@@ -306,7 +307,7 @@ core/scoda_engine_core/     # PyPI: scoda-engine-core v0.1.1 (pure stdlib, zero 
 ├── hub_client.py           # Hub: fetch index, compare, download, SSL fallback
 └── validate_manifest.py    # Manifest validator/linter (pure functions)
 
-scoda_engine/               # PyPI: scoda-engine v0.3.14 (desktop/server)
+scoda_engine/               # PyPI: scoda-engine v0.3.15 (desktop/server)
 ├── scoda_package.py        # Backward-compat shim → scoda_engine_core
 ├── app.py                  # FastAPI web server (multi-package APIRouter + CRUD)
 ├── entity_schema.py        # P21: FieldDef/EntitySchema parser + validation

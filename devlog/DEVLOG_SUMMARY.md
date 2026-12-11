@@ -1,7 +1,7 @@
 # SCODA Engine 개발 기록 요약
 
 **최종 업데이트:** 2026-12-11
-**총 문서:** 108개 (작업 로그 74개, 계획 문서 34개)
+**총 문서:** 109개 (작업 로그 75개, 계획 문서 34개)
 **개발 기간:** 2026-02-19 ~ 2026-12-11
 
 ---
@@ -382,6 +382,7 @@ kstrati(태백산분지 층서) 패키지를 위한 범용 뷰어 기능 추가.
 | 072 | 작업 | v0.3.12: 운영 overlay 읽기 전용 (`SCODA_OVERLAY_READONLY`) + MCP SSE 제거 | `20261211_072_overlay_readonly_and_sse_removal.md` |
 | 073 | 작업 | v0.3.13: 쿼리 목록이 최소 스키마 `ui_queries`·meta-package 에서 깨지던 문제 | `20261211_073_query_list_minimal_schema.md` |
 | 074 | 작업 | v0.3.14: taxon 이름 검색 `search_taxa` + 패키지 규약 `docs/TAXON_SEARCH.md` | `20261211_074_taxon_name_search.md` |
+| 075 | 작업 | v0.3.15: 같은 패키지 여러 버전 → 버전 번호로 최신 선택 (core 0.1.2) | `20261211_075_newest_package_version.md` |
 
 **결과:** emSign CA 침해 대응 `certifi>=2026.10.19`, `mcp<2`. Docker 서버의 `SCODA_HUB_SSL_VERIFY=0` 기본값 제거. dolfinid 컨테이너 `127.0.0.1:8081` 바인딩 + `DEPLOY.md` 신설. paleo-server에 `.venv`(Python 3.14) 구성, MCP 서브프로세스 테스트가 테스트 인터프리터를 쓰도록 수정 → 312 passed. MCP가 여러 패키지를 지원 (`package` 인자, 모든 패키지의 dynamic 도구), `/mcp` stateless Streamable HTTP로 gunicorn 다중 워커 대응 → 329 passed. v0.3.10으로 paleo-server 컨테이너 교체 (0.3.5에서, MCP 켬, KOPRI 프록시 CA로 Hub TLS 검증 유지).
 
@@ -605,7 +606,7 @@ Manifest-driven 제네릭 CRUD 시스템 (Admin/Viewer 모드 분리).
 
 | 유형 | 접두사 | 개수 | 설명 |
 |------|--------|------|------|
-| 작업 로그 | `NNN` (숫자) | 74 | 완료된 작업의 상세 기록 |
+| 작업 로그 | `NNN` (숫자) | 75 | 완료된 작업의 상세 기록 |
 | 계획 문서 | `PNN` | 34 | 작업 전 설계/계획 (구현 기록 포함) |
 
 ## 테스트 수 추이
@@ -626,6 +627,7 @@ Manifest-driven 제네릭 CRUD 시스템 (Admin/Viewer 모드 분리).
 | 12-11 | 338 | overlay 읽기 전용 5개 추가, SSE 테스트 교체 |
 | 12-11 | 339 | 최소 스키마 쿼리 목록 1개 추가 |
 | 12-11 | 368 | taxon 이름 검색 29개 추가 |
+| 12-11 | 369 | 버전 번호 선택 1개 추가 |
 
 ## 버전 이력
 
@@ -657,3 +659,4 @@ Manifest-driven 제네릭 CRUD 시스템 (Admin/Viewer 모드 분리).
 | 12-11 | scoda-engine (Desktop) | 0.3.12 | 운영 overlay 읽기 전용, MCP SSE 제거 |
 | 12-11 | scoda-engine (Desktop) | 0.3.13 | 쿼리 목록 최소 스키마·meta-package 대응 |
 | 12-11 | scoda-engine (Desktop) | 0.3.14 | taxon 이름 검색 (`search_taxa`), 패키지 규약 |
+| 12-11 | scoda-engine (Desktop) | 0.3.15 | 같은 패키지 여러 버전 → 최신 선택 (core 0.1.2) |
