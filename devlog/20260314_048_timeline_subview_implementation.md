@@ -1,4 +1,4 @@
-# 030 — Timeline Sub-view 구현 (Phase 1 + 2)
+# 048 — Timeline Sub-view 구현 (Phase 1 + 2)
 
 **날짜**: 2026-03-14
 **관련**: P28

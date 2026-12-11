@@ -1,8 +1,8 @@
-# 044. Registry 반복 스캔 시 temp-dir 누수 수정
+# 066. Registry 반복 스캔 시 temp-dir 누수 수정
 
 **날짜:** 2026-07-10
 **유형:** fix
-**관련:** #035 (P29 Multi-Package Serving), Hub sync
+**관련:** #053 (P29 Multi-Package Serving), Hub sync
 **커밋:** `d052e13`
 
 ---

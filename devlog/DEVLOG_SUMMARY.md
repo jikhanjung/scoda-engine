@@ -1,8 +1,8 @@
 # SCODA Engine 개발 기록 요약
 
-**최종 업데이트:** 2026-07-10
-**총 문서:** 98개 (작업 로그 63개, 계획 문서 35개)
-**개발 기간:** 2026-02-19 ~ 2026-07-10
+**최종 업데이트:** 2026-12-11
+**총 문서:** 102개 (작업 로그 68개, 계획 문서 34개)
+**개발 기간:** 2026-02-19 ~ 2026-12-11
 
 ---
 
@@ -246,9 +246,9 @@ Hub 인덱스 최신 버전만 포함하도록 변경, Hub 주기적 동기화 A
 |---|------|------|------|
 | P26 | 계획 | Tree Search 개선 + Watch 기능 + Removed Taxa 목록 설계 | `20260311_P26_tree_search_and_watch.md` |
 | P26 구현 | 작업 | P26 구현 전체 (Search 수정, Watch, Removed 패널, morph collapse 버그) | `20260311_P26_impl_tree_search_watch_removed.md` |
-| 042 | 작업 | Hub Index: latest 릴리스만 포함 (--all 플래그 제거) | `20260311_042_hub_index_latest_only.md` |
-| 043 | 작업 | Hub 주기적 동기화 + 온디맨드 `POST /api/hub/sync` API | `20260311_043_hub_periodic_and_ondemand_sync.md` |
-| 044 | 작업 | UI 개선: Show Text 아이콘화, Morph 라벨 각도 보간, Diff legend 위치 수정 | `20260311_044_ui_polish_and_morph_label_fix.md` |
+| 043 | 작업 | Hub Index: latest 릴리스만 포함 (--all 플래그 제거) | `20260311_043_hub_index_latest_only.md` |
+| 044 | 작업 | Hub 주기적 동기화 + 온디맨드 `POST /api/hub/sync` API | `20260311_044_hub_periodic_and_ondemand_sync.md` |
+| 045 | 작업 | UI 개선: Show Text 아이콘화, Morph 라벨 각도 보간, Diff legend 위치 수정 | `20260311_045_ui_polish_and_morph_label_fix.md` |
 
 **결과:** Watch 노드 2x 확대 렌더링, 금색 링. Removed Taxa 패널 (클릭 시 zoom). morph collapse 버그 수정. v0.2.3.
 
@@ -275,8 +275,8 @@ Composite detail 엔드포인트 버그 수정, Tree Chart visible depth 슬라�
 |---|------|------|------|
 | P28 | 계획 | 지질시대 + 출판 연도 타임라인 설계 (초안) | `20260313_P28_geologic_time_and_publication_timeline.md` |
 | P29 | 계획 | Multi-Package Serving 설계 (URL prefix 기반) | `20260313_P29_multi_package_serving.md` |
-| 028 | 작업 | Composite detail 버그 수정 3건 + Tree visible depth 슬라이더 | `20260313_028_composite_bugfix_and_tree_depth_slider.md` |
-| 029 | 작업 | Tree 노드 라벨 폰트 크기 단축키 (`[`/`]` 키) | `20260313_029_tree_text_scale_keyboard_shortcut.md` |
+| 046 | 작업 | Composite detail 버그 수정 3건 + Tree visible depth 슬라이더 | `20260313_046_composite_bugfix_and_tree_depth_slider.md` |
+| 047 | 작업 | Tree 노드 라벨 폰트 크기 단축키 (`[`/`]` 키) | `20260313_047_tree_text_scale_keyboard_shortcut.md` |
 
 **결과:** Composite 쿼리 파라미터 누락 자동 채움. Visible depth 슬라이더(radial/rect/SBS/morph 동기화). `[`/`]` 단축키 0.3~5.0 범위.
 
@@ -289,13 +289,13 @@ Composite detail 엔드포인트 버그 수정, Tree Chart visible depth 슬라�
 | # | 유형 | 제목 | 문서 |
 |---|------|------|------|
 | P28 구현 | 계획 | Timeline 구현 상세 계획 (Phase 1+2) | `20260314_P28_timeline_implementation_plan.md` |
-| 030 | 작업 | Timeline Sub-view 구현 (`tree_chart_timeline` 타입, 컨트롤 바, morph 재생) | `20260314_030_timeline_subview_implementation.md` |
-| 031 | 작업 | JS/CSS 라이브러리 로컬 내장 (`static/vendor/`, 오프라인 지원) | `20260314_031_vendor_js_bundling.md` |
-| 032 | 작업 | Desktop v0.2.5 + bump_version docker-compose 자동화 + source_query_override | `20260314_032_bump_version_docker_and_misc.md` |
-| 033 | 작업 | Fix: Timeline 축 전환 시 빈 트리 잔류 버그 (`fullRoot = null`) | `20260314_033_timeline_axis_switch_bugfix.md` |
-| 034 | 작업 | Fix: Timeline play 빈 스텝 무한 루프 방지 (`currentIdx` 갱신 보장) | `20260314_034_timeline_empty_step_infinite_loop_fix.md` |
-| 035 | 작업 | P29: Multi-Package Serving 구현 (APIRouter, 랜딩 페이지, API_BASE) | `20260314_035_P29_multi_package_serving_impl.md` |
-| 036 | 작업 | Home 브레드크럼 + Legacy `/api/...` Fallback Router | `20260314_036_home_breadcrumb_and_legacy_fallback.md` |
+| 048 | 작업 | Timeline Sub-view 구현 (`tree_chart_timeline` 타입, 컨트롤 바, morph 재생) | `20260314_048_timeline_subview_implementation.md` |
+| 049 | 작업 | JS/CSS 라이브러리 로컬 내장 (`static/vendor/`, 오프라인 지원) | `20260314_049_vendor_js_bundling.md` |
+| 050 | 작업 | Desktop v0.2.5 + bump_version docker-compose 자동화 + source_query_override | `20260314_050_bump_version_docker_and_misc.md` |
+| 051 | 작업 | Fix: Timeline 축 전환 시 빈 트리 잔류 버그 (`fullRoot = null`) | `20260314_051_timeline_axis_switch_bugfix.md` |
+| 052 | 작업 | Fix: Timeline play 빈 스텝 무한 루프 방지 (`currentIdx` 갱신 보장) | `20260314_052_timeline_empty_step_infinite_loop_fix.md` |
+| 053 | 작업 | P29: Multi-Package Serving 구현 (APIRouter, 랜딩 페이지, API_BASE) | `20260314_053_P29_multi_package_serving_impl.md` |
+| 054 | 작업 | Home 브레드크럼 + Legacy `/api/...` Fallback Router | `20260314_054_home_breadcrumb_and_legacy_fallback.md` |
 
 **결과:** Timeline 슬라이더 + ⏮◀⏸▶⏭⏩ 컨트롤 + look-ahead 캐싱. D3/Bootstrap/BI 오프라인 내장(755KB). 모든 엔드포인트 `/api/{package}/...` prefix. 랜딩 페이지(D3 force 배경). v0.3.0, 303 tests.
 
@@ -308,10 +308,11 @@ Landing 페이지 스크롤, Tree 뷰 드로어 패턴, Removed Taxa 패널 접�
 | # | 유형 | 제목 | 문서 |
 |---|------|------|------|
 | P30 | 계획 | 모바일 UI 개선 — Landing 스크롤 + Tree 드로어 | `20260315_P30_mobile_ui_improvements.md` |
-| 036 | 작업 | Removed Taxa 패널 접기/펼치기 (헤더 클릭 토글, 상태 유지) | `20260315_036_removed_panel_collapsible.md` |
-| 037 | 작업 | Compound View 서브탭 모바일 미표시 수정 (2행 레이아웃 + 가로 스크롤) | `20260315_037_compound_view_mobile_subtabs.md` |
+| 055 | 작업 | Removed Taxa 패널 접기/펼치기 (헤더 클릭 토글, 상태 유지) | `20260315_055_removed_panel_collapsible.md` |
+| 056 | 작업 | Compound View 서브탭 모바일 미표시 수정 (2행 레이아웃 + 가로 스크롤) | `20260315_056_compound_view_mobile_subtabs.md` |
+| 057 | 작업 | Navbar / Landing 엔진 버전 표시 + v0.3.3 | `20260315_057_engine_version_in_navbar.md` |
 
-**결과:** Landing `overflow-y: auto`. Tree 드로어 슬라이드인 + backdrop + 항목 선택 시 자동 닫힘. Removed 패널 접기. Compound 서브탭 2행 배치. v0.3.1→v0.3.2.
+**결과:** Landing `overflow-y: auto`. Tree 드로어 슬라이드인 + backdrop + 항목 선택 시 자동 닫힘. Removed 패널 접기. Compound 서브탭 2행 배치. Navbar/Landing "Powered by" 엔진 버전 표시. v0.3.1→v0.3.3.
 
 ---
 
@@ -321,9 +322,9 @@ Timeline 모바일 컨트롤 정리, 모바일 반응형 고도화, Bar chart �
 
 | # | 유형 | 제목 | 문서 |
 |---|------|------|------|
-| 039 | 작업 | Timeline 모바일 UX 개선 (컨트롤 위치, axis mode 승격, 기어 팝업) | `20260317_039_timeline_mobile_ux_improvements.md` |
-| 040 | 작업 | 모바일 반응형 고도화 + Timeline 녹화 버튼 (WebMWriter/MediaRecorder) | `20260317_040_mobile_responsive_and_timeline_record.md` |
-| 041 | 작업 | Bar chart 서브뷰 + Statistics 탭 3-서브탭 개편 (`diversity_by_age`) | `20260317_041_bar_chart_and_statistics_tab.md` |
+| 058 | 작업 | Timeline 모바일 UX 개선 (컨트롤 위치, axis mode 승격, 기어 팝업) | `20260317_058_timeline_mobile_ux_improvements.md` |
+| 059 | 작업 | 모바일 반응형 고도화 + Timeline 녹화 버튼 (WebMWriter/MediaRecorder) | `20260317_059_mobile_responsive_and_timeline_record.md` |
+| 060 | 작업 | Bar chart 서브뷰 + Statistics 탭 3-서브탭 개편 (`diversity_by_age`) | `20260317_060_bar_chart_and_statistics_tab.md` |
 
 **결과:** Statistics 탭 3개 서브탭(Geologic/Publication Timeline, Diversity Chart). D3 stacked bar chart + rank 그룹핑. Timeline 녹화. 모바일 라벨/입력 폭 정리. v0.3.2→v0.3.4.
 
@@ -336,23 +337,47 @@ paleobase meta-package를 scoda-engine에서 인식·로딩·표시. Core 인식
 | # | 유형 | 제목 | 문서 |
 |---|------|------|------|
 | P31 | 계획 | scoda-engine Meta-Package 지원 계획 (paleobase) | `20260318_P31_paleobase_meta_package_engine_support.md` |
-| 042 | 작업 | Meta-Package 지원 구현 (Phase 1-4: kind 인식, meta/tree·bindings·composite-tree API, 전용 트리 UI) | `20260318_042_meta_package_support.md` |
-| 043 | 작업 | Meta-Package UI 개선 (manifest JSONResponse, 라우트 순서, top-level 자동 진입, D3 radial tree) | `20260318_043_meta_package_ui_polish.md` |
+| 061 | 작업 | Meta-Package 지원 구현 (Phase 1-4: kind 인식, meta/tree·bindings·composite-tree API, 전용 트리 UI) | `20260318_061_meta_package_support.md` |
+| 062 | 작업 | Meta-Package UI 개선 (manifest JSONResponse, 라우트 순서, top-level 자동 진입, D3 radial tree) | `20260318_062_meta_package_ui_polish.md` |
 
 **결과:** `kind: meta-package` 인식, `meta_tree.json`/`package_bindings.json` 로딩. Darwin tree-of-life 스타일 D3 radial tree. top-level 패키지 자동 리다이렉트. meta-package `get_db()`에서 ATTACH 제거(SQLite 10개 제한 회피). v0.3.4→v0.3.5. 232 tests passing.
 
 ---
 
-### 2026-07-10 (Day 29) — temp-dir 누수 수정 + OG 메타태그
+### 2026-04-15 ~ 04-16 (Day 29~30) — kstrati 지원: Correlation chart + Map selector
+
+kstrati(태백산분지 층서) 패키지를 위한 범용 뷰어 기능 추가.
+
+| # | 유형 | 제목 | 문서 |
+|---|------|------|------|
+| 063 | 작업 | Correlation chart display type (두 병렬 계층 rowspan 테이블) | `20260415_063_correlation_chart_display.md` |
+| 064 | 작업 | Version bump 0.3.6 (Docker Hub 이미지 태그와 동기화) | `20260416_064_version_bump_0.3.6.md` |
+| 065 | 작업 | Map selector view + supergroup global control + rank_display suffix | `20260416_065_map_selector_and_rank_display.md` |
+
+**결과:** `correlation` display type, `map_selector` 랜딩 뷰, `source: "supergroup_map"` global control, `variant_key`에 `supergroup_id` 지원. v0.3.5→v0.3.6.
+
+---
+
+### 2026-07-10 (Day 31) — temp-dir 누수 수정 + OG 메타태그
 
 장기 실행 서버의 temp-dir 누수 수정 및 뷰어 브랜딩 정리.
 
 | # | 유형 | 제목 | 문서 |
 |---|------|------|------|
-| 044 | 작업 | Registry 반복 스캔 시 temp-dir 누수 수정 (원자적 swap + close, atexit 재구성) | `20260710_044_fix_temp_dir_leak_registry_scan.md` |
-| 045 | 작업 | 뷰어 타이틀 통일 + OpenGraph 메타태그 + v0.3.7 | `20260710_045_og_meta_tags_and_title.md` |
+| 066 | 작업 | Registry 반복 스캔 시 temp-dir 누수 수정 (원자적 swap + close, atexit 재구성) | `20260710_066_fix_temp_dir_leak_registry_scan.md` |
+| 067 | 작업 | 뷰어 타이틀 통일 + OpenGraph 메타태그 + v0.3.7 | `20260710_067_og_meta_tags_and_title.md` |
 
 **결과:** `scan()` 원자적 교체 후 이전 패키지 temp dir close, per-instance `atexit.register` 제거, `__del__` 안전망 + `close_all()` atexit 1회 등록 (프로덕션 3.5개월간 2.9G/3198개 누수 해결). index.html title `SCODA Engine` + OG 태그. v0.3.5→v0.3.7 (0.3.6 태그가 이미 게시·배포되어 있어 건너뜀).
+
+---
+
+### 2026-10-23 ~ 12-11 (Day 32~) — 보안·배포 정비 + 개발 환경
+
+| # | 유형 | 제목 | 문서 |
+|---|------|------|------|
+| 068 | 작업 | v0.3.8 (certifi/mcp 고정), v0.3.9 (Hub TLS 검증 복구), 운영 포트 127.0.0.1, `.guides`, MCP 테스트 `sys.executable` | `20261211_068_security_deploy_hardening_and_env.md` |
+
+**결과:** emSign CA 침해 대응 `certifi>=2026.10.19`, `mcp<2`. Docker 서버의 `SCODA_HUB_SSL_VERIFY=0` 기본값 제거. dolfinid 컨테이너 `127.0.0.1:8081` 바인딩 + `DEPLOY.md` 신설. paleo-server에 `.venv`(Python 3.14) 구성, MCP 서브프로세스 테스트가 테스트 인터프리터를 쓰도록 수정 → 312 passed.
 
 ---
 
@@ -547,14 +572,14 @@ Manifest-driven 제네릭 CRUD 시스템 (Admin/Viewer 모드 분리).
 | 03-01 | 잘못된 .scoda 파일(BadZipFile) 에러 처리 보강 | `20260301_025_fix_invalid_scoda_error_handling.md` |
 | 03-11 | Morph animation에서 collapse 시 노드/엣지 안 숨겨지는 문제 | `20260311_P26_impl_tree_search_watch_removed.md` |
 | 03-11 | Tree left-click expand 안 되는 문제 (`_children` 체크 순서) | `20260311_P26_impl_tree_search_watch_removed.md` |
-| 03-11 | Morph 라벨 각도 갑작스러운 점프 (shortest-path angular interpolation) | `20260311_044_ui_polish_and_morph_label_fix.md` |
-| 03-13 | Composite detail 쿼리 파라미터 누락 (`None` 자동 채움) | `20260313_028_composite_bugfix_and_tree_depth_slider.md` |
-| 03-14 | Timeline 축 전환 시 빈 트리 잔류 (`fullRoot = null`) | `20260314_033_timeline_axis_switch_bugfix.md` |
-| 03-14 | Timeline play 빈 스텝 무한 루프 (`currentIdx` 갱신 보장) | `20260314_034_timeline_empty_step_infinite_loop_fix.md` |
-| 03-18 | Meta-package manifest 응답에서 `kind` 필드 누락 (JSONResponse 우회) | `20260318_043_meta_package_ui_polish.md` |
-| 03-18 | Meta 엔드포인트가 catch-all 라우트 뒤라 404 (라우트 순서 조정) | `20260318_043_meta_package_ui_polish.md` |
-| 03-18 | Meta-package `get_db()` ATTACH로 SQLite 10-DB 제한 초과 (ATTACH 제거) | `20260318_043_meta_package_ui_polish.md` |
-| 07-10 | Registry 반복 스캔 시 temp-dir 누수 (원자적 swap + close, atexit 재구성) | `20260710_044_fix_temp_dir_leak_registry_scan.md` |
+| 03-11 | Morph 라벨 각도 갑작스러운 점프 (shortest-path angular interpolation) | `20260311_045_ui_polish_and_morph_label_fix.md` |
+| 03-13 | Composite detail 쿼리 파라미터 누락 (`None` 자동 채움) | `20260313_046_composite_bugfix_and_tree_depth_slider.md` |
+| 03-14 | Timeline 축 전환 시 빈 트리 잔류 (`fullRoot = null`) | `20260314_051_timeline_axis_switch_bugfix.md` |
+| 03-14 | Timeline play 빈 스텝 무한 루프 (`currentIdx` 갱신 보장) | `20260314_052_timeline_empty_step_infinite_loop_fix.md` |
+| 03-18 | Meta-package manifest 응답에서 `kind` 필드 누락 (JSONResponse 우회) | `20260318_062_meta_package_ui_polish.md` |
+| 03-18 | Meta 엔드포인트가 catch-all 라우트 뒤라 404 (라우트 순서 조정) | `20260318_062_meta_package_ui_polish.md` |
+| 03-18 | Meta-package `get_db()` ATTACH로 SQLite 10-DB 제한 초과 (ATTACH 제거) | `20260318_062_meta_package_ui_polish.md` |
+| 07-10 | Registry 반복 스캔 시 temp-dir 누수 (원자적 swap + close, atexit 재구성) | `20260710_066_fix_temp_dir_leak_registry_scan.md` |
 
 ---
 
@@ -574,8 +599,8 @@ Manifest-driven 제네릭 CRUD 시스템 (Admin/Viewer 모드 분리).
 
 | 유형 | 접두사 | 개수 | 설명 |
 |------|--------|------|------|
-| 작업 로그 | `NNN` (숫자) | 63 | 완료된 작업의 상세 기록 |
-| 계획 문서 | `PNN` | 35 | 작업 전 설계/계획 (구현 기록 포함) |
+| 작업 로그 | `NNN` (숫자) | 68 | 완료된 작업의 상세 기록 |
+| 계획 문서 | `PNN` | 34 | 작업 전 설계/계획 (구현 기록 포함) |
 
 ## 테스트 수 추이
 
@@ -587,8 +612,9 @@ Manifest-driven 제네릭 CRUD 시스템 (Admin/Viewer 모드 분리).
 | 02-25 | 276 | Hub SSL fallback 21개 추가 |
 | 03-01 | 303 | CRUD 프레임워크 27개 추가 |
 | 03-06~ | 303 | 프론트엔드 위주 변경 (303 유지) |
-| 03-18 | 232 | Meta-Package 9개 추가 (devlog #042 기준: 기존 223 + 9) |
+| 03-18 | 232 | Meta-Package 9개 추가 (devlog #061 기준: 기존 223 + 9) |
 | 07-10 | 312 | 실측 (`pytest tests/`) — title 어서션 수정 포함 |
+| 12-11 | 312 | 실측 (paleo-server `.venv`, Python 3.14.4) |
 
 ## 버전 이력
 
@@ -611,4 +637,7 @@ Manifest-driven 제네릭 CRUD 시스템 (Admin/Viewer 모드 분리).
 | 03-15 | scoda-engine (Desktop) | 0.3.3 | Navbar/Landing 엔진 버전 표시 |
 | 03-17 | scoda-engine (Desktop) | 0.3.4 | Bar chart 서브뷰 + Statistics 탭 + 모바일 고도화 |
 | 03-18 | scoda-engine (Desktop) | 0.3.5 | Meta-Package 지원 (P31) |
+| 04-16 | scoda-engine (Desktop) | 0.3.6 | Correlation chart + Map selector (kstrati) |
 | 07-10 | scoda-engine (Desktop) | 0.3.7 | temp-dir 누수 수정 + OpenGraph 메타태그 (0.3.6 태그 충돌 회피) |
+| 10-23 | scoda-engine (Desktop) | 0.3.8 | certifi>=2026.10.19 (emSign CA 침해), mcp<2 |
+| 10-23 | scoda-engine (Desktop) | 0.3.9 | Docker 서버 Hub TLS 검증 복구 |

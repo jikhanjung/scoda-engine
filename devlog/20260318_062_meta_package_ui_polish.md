@@ -1,8 +1,8 @@
-# 043. Meta-Package UI 개선 및 버그 수정
+# 062. Meta-Package UI 개선 및 버그 수정
 
 **날짜:** 2026-03-18
 **유형:** fix + feat
-**관련:** #042 (meta-package 구현)
+**관련:** #061 (meta-package 구현)
 
 ---
 

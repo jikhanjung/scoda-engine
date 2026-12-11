@@ -1,4 +1,4 @@
-# 028: Composite Detail Bugfix + Tree Chart Visible Depth Slider
+# 046: Composite Detail Bugfix + Tree Chart Visible Depth Slider
 
 **날짜:** 2026-03-13
 

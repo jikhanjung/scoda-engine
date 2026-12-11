@@ -1,4 +1,4 @@
-# 032 — 버전 0.2.5 + bump_version 개선 + source_query_override
+# 050 — 버전 0.2.5 + bump_version 개선 + source_query_override
 
 **날짜**: 2026-03-14
 

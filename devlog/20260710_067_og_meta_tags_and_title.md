@@ -1,4 +1,4 @@
-# 045. 뷰어 타이틀 통일 + OpenGraph 메타태그 + v0.3.7
+# 067. 뷰어 타이틀 통일 + OpenGraph 메타태그 + v0.3.7
 
 **날짜:** 2026-07-10
 **유형:** feat + chore
@@ -31,7 +31,7 @@
 | `scoda_engine/__init__.py` | `__version__ = "0.3.7"` |
 | `deploy/docker-compose.yml` | 이미지 태그 `scoda-server:0.3.7` |
 
-0.3.7에 포함되는 코드 변경: #044 temp-dir 누수 수정 + 본 OG/타이틀 변경.
+0.3.7에 포함되는 코드 변경: #066 temp-dir 누수 수정 + 본 OG/타이틀 변경.
 
 > **0.3.6 건너뜀:** 배포 시점에 `honestjung/scoda-server:0.3.6` 태그가 이미
 > Docker Hub에 게시(2026-03-26 빌드)되어 프로덕션 컨테이너로 가동 중임을 확인.

@@ -1,6 +1,6 @@
 # SCODA Engine — Project Handoff Document
 
-**Last updated:** 2026-07-10
+**Last updated:** 2026-12-11
 
 ---
 
@@ -67,35 +67,43 @@
 | Desktop v0.2.0 버전 업 | Done | `scoda_engine/__init__.py`, `pyproject.toml` |
 | P26: Tree Search 수정 + Watch 기능 + Removed Taxa 목록 | Done | `devlog/20260311_P26_impl_tree_search_watch_removed.md` |
 | P27: Hub Refresh + 모바일 반응형 UI + Animation 동영상 다운로드 | Done | `devlog/20260312_P27_impl_hub_refresh_mobile_ui_video.md` |
-| Composite detail bugfix + Tree chart visible depth slider | Done | `devlog/20260313_028_composite_bugfix_and_tree_depth_slider.md` |
-| Tree 노드 라벨 폰트 크기 단축키 (`[`/`]` 키) | Done | `devlog/20260313_029_tree_text_scale_keyboard_shortcut.md` |
-| P28: Timeline sub-view (지질시대/출판연도 타임라인) | Done | `devlog/20260314_030_timeline_subview_implementation.md` |
-| Vendor JS/CSS 번들링 (오프라인 지원) | Done | `devlog/20260314_031_vendor_js_bundling.md` |
+| Composite detail bugfix + Tree chart visible depth slider | Done | `devlog/20260313_046_composite_bugfix_and_tree_depth_slider.md` |
+| Tree 노드 라벨 폰트 크기 단축키 (`[`/`]` 키) | Done | `devlog/20260313_047_tree_text_scale_keyboard_shortcut.md` |
+| P28: Timeline sub-view (지질시대/출판연도 타임라인) | Done | `devlog/20260314_048_timeline_subview_implementation.md` |
+| Vendor JS/CSS 번들링 (오프라인 지원) | Done | `devlog/20260314_049_vendor_js_bundling.md` |
 | Desktop v0.2.4 ~ v0.2.5 버전 업 | Done | `e7ab362`, `915acd6` |
-| Fix: Timeline 축 전환 시 빈 트리 처리 | Done | `devlog/20260314_033_timeline_axis_switch_bugfix.md` |
-| Fix: Timeline play 빈 스텝 무한 루프 방지 | Done | `devlog/20260314_034_timeline_empty_step_infinite_loop_fix.md` |
-| P29: Multi-Package Serving | Done | `devlog/20260314_035_P29_multi_package_serving_impl.md` |
+| Fix: Timeline 축 전환 시 빈 트리 처리 | Done | `devlog/20260314_051_timeline_axis_switch_bugfix.md` |
+| Fix: Timeline play 빈 스텝 무한 루프 방지 | Done | `devlog/20260314_052_timeline_empty_step_infinite_loop_fix.md` |
+| P29: Multi-Package Serving | Done | `devlog/20260314_053_P29_multi_package_serving_impl.md` |
 | Desktop v0.3.0 버전 업 | Done | `scoda_engine/__init__.py`, `pyproject.toml` |
 | P30: 모바일 UI 개선 (Landing 스크롤 + Tree 드로어) | Done | `devlog/20260315_P30_mobile_ui_improvements.md` |
-| Removed Taxa 패널 접기/펼치기 | Done | `devlog/20260315_036_removed_panel_collapsible.md` |
-| Compound view 서브메뉴 모바일 수정 | Done | `devlog/20260315_037_compound_view_mobile_subtabs.md` |
-| Navbar/Landing 엔진 버전 표시 | Done | `devlog/20260315_038_engine_version_in_navbar.md` |
+| Removed Taxa 패널 접기/펼치기 | Done | `devlog/20260315_055_removed_panel_collapsible.md` |
+| Compound view 서브메뉴 모바일 수정 | Done | `devlog/20260315_056_compound_view_mobile_subtabs.md` |
+| Navbar/Landing 엔진 버전 표시 | Done | `devlog/20260315_057_engine_version_in_navbar.md` |
 | Desktop v0.3.1 ~ v0.3.3 버전 업 | Done | 모바일 반응형, 엔진 버전 표시 등 |
-| Timeline UX 개선 + 툴바 모바일 정리 | Done | `devlog/20260317_039_timeline_mobile_ux_improvements.md` |
-| 모바일 반응형 고도화 + Timeline 녹화 버튼 | Done | `devlog/20260317_040_mobile_responsive_and_timeline_record.md` |
-| Bar chart 서브뷰 + Statistics 탭 구조 개편 | Done | `devlog/20260317_041_bar_chart_and_statistics_tab.md` |
+| Timeline UX 개선 + 툴바 모바일 정리 | Done | `devlog/20260317_058_timeline_mobile_ux_improvements.md` |
+| 모바일 반응형 고도화 + Timeline 녹화 버튼 | Done | `devlog/20260317_059_mobile_responsive_and_timeline_record.md` |
+| Bar chart 서브뷰 + Statistics 탭 구조 개편 | Done | `devlog/20260317_060_bar_chart_and_statistics_tab.md` |
 | Desktop v0.3.4 버전 업 | Done | `scoda_engine/__init__.py`, `pyproject.toml` |
-| P31: Meta-Package 지원 (paleobase) — 인식/로딩/API/UI | Done | `devlog/20260318_042_meta_package_support.md` |
-| Meta-Package UI 개선 (라우트 순서, top-level 자동 진입, D3 radial tree) | Done | `devlog/20260318_043_meta_package_ui_polish.md` |
+| P31: Meta-Package 지원 (paleobase) — 인식/로딩/API/UI | Done | `devlog/20260318_061_meta_package_support.md` |
+| Meta-Package UI 개선 (라우트 순서, top-level 자동 진입, D3 radial tree) | Done | `devlog/20260318_062_meta_package_ui_polish.md` |
 | Fix: meta-package `get_db()` ATTACH 제거 (SQLite 10-DB 제한) | Done | `e33aca0` |
 | Desktop v0.3.5 버전 업 | Done | `bb79cfe` |
-| Fix: Registry 반복 스캔 시 temp-dir 누수 | Done | `devlog/20260710_044_fix_temp_dir_leak_registry_scan.md` |
-| 뷰어 타이틀 통일 + OpenGraph 메타태그 | Done | `devlog/20260710_045_og_meta_tags_and_title.md` |
+| Fix: Registry 반복 스캔 시 temp-dir 누수 | Done | `devlog/20260710_066_fix_temp_dir_leak_registry_scan.md` |
+| 뷰어 타이틀 통일 + OpenGraph 메타태그 | Done | `devlog/20260710_067_og_meta_tags_and_title.md` |
 | Desktop v0.3.7 버전 업 (0.3.6 태그 충돌 회피) | Done | `scoda_engine/__init__.py`, `pyproject.toml` |
+| Correlation chart display type (kstrati) | Done | `devlog/20260415_063_correlation_chart_display.md` |
+| Map selector view + supergroup control + rank_display | Done | `devlog/20260416_065_map_selector_and_rank_display.md` |
+| v0.3.8: certifi>=2026.10.19 (emSign CA 침해), mcp<2 | Done | `54fd1f2` |
+| v0.3.9: Docker 서버 Hub TLS 검증 복구 | Done | `1bfc820` |
+| 운영 포트 127.0.0.1:8081 바인딩 + `DEPLOY.md` | Done | `d917ec4`, `21ebed9` |
+| `.guides` 공용 가이드 링크 | Done | `9bdad22` |
+| paleo-server 개발 환경 + MCP 테스트 `sys.executable` | Done | `devlog/20261211_068_security_deploy_hardening_and_env.md` |
 
 ### Test Status
 
-- 312 tests passing: `pytest tests/` (2026-07-10 실측)
+- 312 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
+- MCP 서브프로세스 테스트는 `sys.executable`로 서버를 띄움 → venv 활성화 없이도 통과
 - `TestMetaPackage` (9 tests) in `tests/test_runtime.py` — kind 인식, meta/tree·bindings·composite-tree
 - All fixtures converted to domain-independent generic data
 - MCP subprocess tests support `SCODA_DB_PATH` environment variable
@@ -106,7 +114,23 @@
 
 - 없음
 
-### Recent Sessions (2026-03-14 ~ 2026-07-10) Summary
+### Recent Sessions (2026-03-14 ~ 2026-12-11) Summary
+
+**2026-12-11: paleo-server 개발 환경 + 문서 현행화**
+1. **환경**: `.guides` → `../devdocs/guides` 링크, `.venv`(Python 3.14.4) 생성, `pip install -e ./core -e ".[dev]"`.
+2. **테스트 수정**: `tests/test_mcp.py`, `tests/test_mcp_basic.py`가 `command="python3"`이라 venv 미활성 시 시스템 python(mcp 없음)이 잡혀 7개 실패 → `sys.executable`. 312 passed.
+3. **문서**: HANDOFF, `devlog/DEVLOG_SUMMARY.md`(04월·10~12월 누락분 포함), devlog #068.
+
+**2026-10-23 ~ 11-12: 보안·배포 정비 (v0.3.8 ~ v0.3.9)**
+1. **v0.3.8**: emSign ECC Root CA - G3 침해 대응으로 `certifi>=2026.10.19`, 새 `python:3.12-slim`으로 재빌드. mcp 2.x가 `Server.list_tools`를 없애서 `mcp<2`.
+2. **v0.3.9**: Dockerfile/compose의 `SCODA_HUB_SSL_VERIFY=0` 기본값 제거 (SHA-256은 같은 미검증 index에서 오므로 방어가 안 됨). 끄기는 opt-in build arg로만.
+3. **운영 포트**: dolfinid 컨테이너가 `0.0.0.0:8081`로 노출돼 있던 것을 `127.0.0.1:8081`로 (compose 기본값 `${SCODA_PUBLIC_PORT:-127.0.0.1:8081}`). 운영 레이아웃·변경 기록은 `DEPLOY.md`.
+4. **`.guides`**: 비공개 devdocs 가이드 링크 (gitignore, 커밋 금지).
+
+**2026-04-15 ~ 04-16: kstrati 지원**
+1. **Correlation chart**: 두 병렬 계층(Formation-Biozone)을 rowspan으로 나란히 보여주는 `correlation` display type.
+2. **Map selector**: 배경 지도 + 마커 랜딩 뷰, `supergroup_map` global control, `variant_key`에 `supergroup_id`, `rank_display` suffix.
+3. **버전**: 0.3.5 → 0.3.6 (Docker Hub 이미지 태그와 동기화).
 
 **2026-07-10: temp-dir 누수 수정 + OpenGraph 메타태그**
 1. **temp-dir 누수 수정**: `PackageRegistry.scan()`이 재빌드 시 이전 `ScodaPackage`를 닫지 않아 스캔마다 temp dir 고아화 (프로덕션 3.5개월 2.9G/3198개). 로컬 dict 원자적 swap 후 이전 패키지 close, per-instance `atexit.register` 제거, `__del__` 안전망 + `close_all()` atexit 1회 등록.
@@ -241,7 +265,7 @@ core/scoda_engine_core/     # PyPI: scoda-engine-core v0.1.1 (pure stdlib, zero 
 ├── hub_client.py           # Hub: fetch index, compare, download, SSL fallback
 └── validate_manifest.py    # Manifest validator/linter (pure functions)
 
-scoda_engine/               # PyPI: scoda-engine v0.3.7 (desktop/server)
+scoda_engine/               # PyPI: scoda-engine v0.3.9 (desktop/server)
 ├── scoda_package.py        # Backward-compat shim → scoda_engine_core
 ├── app.py                  # FastAPI web server (multi-package APIRouter + CRUD)
 ├── entity_schema.py        # P21: FieldDef/EntitySchema parser + validation
@@ -263,14 +287,17 @@ scoda_engine/               # PyPI: scoda-engine v0.3.7 (desktop/server)
 ```bash
 git clone <repo-url> scoda-engine
 cd scoda-engine
-pip install -e ./core
-pip install -e ".[dev]"
+python3 -m venv .venv            # .venv는 gitignore
+.venv/bin/pip install -e ./core -e ".[dev]"
+ln -s ../devdocs/guides .guides  # devdocs 체크아웃이 옆에 있을 때 (gitignore, 커밋 금지)
 ```
+
+paleo-server(`/home/paleoadmin/projects/scoda-engine`)에는 위 구성이 되어 있다 (2026-12-11).
 
 ### Running Tests
 
 ```bash
-pytest tests/
+.venv/bin/python -m pytest tests/   # 또는 source .venv/bin/activate 후 pytest tests/
 ```
 
 ### Entry Points
@@ -309,6 +336,7 @@ pytest tests/
 | Document | Location |
 |----------|----------|
 | Project setup and rules | `CLAUDE.md` |
+| Production deploy (dolfinid) + ops change log | `DEPLOY.md` |
 | Future roadmap | `devlog/20260219_P01_future_roadmap.md` |
 | Distribution strategy | `devlog/20260220_P05_SCODA_Distribution_and_Architecture_Strategy.md` |
 | Core separation plan | `devlog/20260221_P06_core_separation_plan.md` |
@@ -337,24 +365,27 @@ pytest tests/
 | P26: Search + Watch + Removed | `devlog/20260311_P26_impl_tree_search_watch_removed.md` |
 | P27 계획 | `devlog/20260312_P27_admin_backend_and_hub_refresh.md` |
 | P27 구현 (Hub Refresh, 모바일 UI, 동영상) | `devlog/20260312_P27_impl_hub_refresh_mobile_ui_video.md` |
-| Composite bugfix + depth slider | `devlog/20260313_028_composite_bugfix_and_tree_depth_slider.md` |
-| Text scale keyboard shortcut | `devlog/20260313_029_tree_text_scale_keyboard_shortcut.md` |
+| Composite bugfix + depth slider | `devlog/20260313_046_composite_bugfix_and_tree_depth_slider.md` |
+| Text scale keyboard shortcut | `devlog/20260313_047_tree_text_scale_keyboard_shortcut.md` |
 | P28 계획 (Timeline) | `devlog/20260313_P28_geologic_time_and_publication_timeline.md` |
-| P28 구현 (Timeline sub-view) | `devlog/20260314_030_timeline_subview_implementation.md` |
-| Vendor JS 번들링 | `devlog/20260314_031_vendor_js_bundling.md` |
-| Version bump + docker-compose 자동화 | `devlog/20260314_032_bump_version_docker_and_misc.md` |
-| Timeline 축 전환 빈 트리 bugfix | `devlog/20260314_033_timeline_axis_switch_bugfix.md` |
-| Timeline 빈 스텝 무한 루프 bugfix | `devlog/20260314_034_timeline_empty_step_infinite_loop_fix.md` |
-| P29 구현 (Multi-Package Serving) | `devlog/20260314_035_P29_multi_package_serving_impl.md` |
+| P28 구현 (Timeline sub-view) | `devlog/20260314_048_timeline_subview_implementation.md` |
+| Vendor JS 번들링 | `devlog/20260314_049_vendor_js_bundling.md` |
+| Version bump + docker-compose 자동화 | `devlog/20260314_050_bump_version_docker_and_misc.md` |
+| Timeline 축 전환 빈 트리 bugfix | `devlog/20260314_051_timeline_axis_switch_bugfix.md` |
+| Timeline 빈 스텝 무한 루프 bugfix | `devlog/20260314_052_timeline_empty_step_infinite_loop_fix.md` |
+| P29 구현 (Multi-Package Serving) | `devlog/20260314_053_P29_multi_package_serving_impl.md` |
 | P30 모바일 UI 개선 | `devlog/20260315_P30_mobile_ui_improvements.md` |
-| Removed Panel 접기/펼치기 | `devlog/20260315_036_removed_panel_collapsible.md` |
-| Compound view 모바일 서브탭 | `devlog/20260315_037_compound_view_mobile_subtabs.md` |
-| 엔진 버전 표시 (Navbar/Landing) | `devlog/20260315_038_engine_version_in_navbar.md` |
-| Timeline 모바일 UX 개선 | `devlog/20260317_039_timeline_mobile_ux_improvements.md` |
-| 모바일 반응형 + Timeline 녹화 | `devlog/20260317_040_mobile_responsive_and_timeline_record.md` |
-| Bar chart + Statistics 탭 | `devlog/20260317_041_bar_chart_and_statistics_tab.md` |
+| Removed Panel 접기/펼치기 | `devlog/20260315_055_removed_panel_collapsible.md` |
+| Compound view 모바일 서브탭 | `devlog/20260315_056_compound_view_mobile_subtabs.md` |
+| 엔진 버전 표시 (Navbar/Landing) | `devlog/20260315_057_engine_version_in_navbar.md` |
+| Timeline 모바일 UX 개선 | `devlog/20260317_058_timeline_mobile_ux_improvements.md` |
+| 모바일 반응형 + Timeline 녹화 | `devlog/20260317_059_mobile_responsive_and_timeline_record.md` |
+| Bar chart + Statistics 탭 | `devlog/20260317_060_bar_chart_and_statistics_tab.md` |
 | P31 계획 (Meta-Package 지원) | `devlog/20260318_P31_paleobase_meta_package_engine_support.md` |
-| Meta-Package 구현 (Phase 1-4) | `devlog/20260318_042_meta_package_support.md` |
-| Meta-Package UI 개선 + 버그 수정 | `devlog/20260318_043_meta_package_ui_polish.md` |
-| temp-dir 누수 수정 | `devlog/20260710_044_fix_temp_dir_leak_registry_scan.md` |
-| OpenGraph 메타태그 + 타이틀 | `devlog/20260710_045_og_meta_tags_and_title.md` |
+| Meta-Package 구현 (Phase 1-4) | `devlog/20260318_061_meta_package_support.md` |
+| Meta-Package UI 개선 + 버그 수정 | `devlog/20260318_062_meta_package_ui_polish.md` |
+| temp-dir 누수 수정 | `devlog/20260710_066_fix_temp_dir_leak_registry_scan.md` |
+| OpenGraph 메타태그 + 타이틀 | `devlog/20260710_067_og_meta_tags_and_title.md` |
+| Correlation chart display | `devlog/20260415_063_correlation_chart_display.md` |
+| Map selector + rank_display | `devlog/20260416_065_map_selector_and_rank_display.md` |
+| 보안·배포 정비 + 개발 환경 (v0.3.8~0.3.9) | `devlog/20261211_068_security_deploy_hardening_and_env.md` |

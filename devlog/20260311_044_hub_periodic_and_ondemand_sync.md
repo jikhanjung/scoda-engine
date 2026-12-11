@@ -1,4 +1,4 @@
-# 043 — Hub 주기적 동기화 + 온디맨드 API
+# 044 — Hub 주기적 동기화 + 온디맨드 API
 
 **Date:** 2026-03-11
 **Scope:** `scoda_engine/serve_web.py`, `deploy/Dockerfile`

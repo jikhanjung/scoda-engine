@@ -1,4 +1,4 @@
-# 044: UI 개선 — Show Text 아이콘화 + Morph 라벨 보간 + Diff legend 위치
+# 045: UI 개선 — Show Text 아이콘화 + Morph 라벨 보간 + Diff legend 위치
 
 **Date:** 2026-03-11
 **Version:** 0.2.3

@@ -1,4 +1,4 @@
-# 042. Meta-Package 지원 구현
+# 061. Meta-Package 지원 구현
 
 **날짜:** 2026-03-18
 **유형:** feat
