@@ -1,7 +1,7 @@
 # SCODA Engine 개발 기록 요약
 
 **최종 업데이트:** 2026-12-11
-**총 문서:** 104개 (작업 로그 70개, 계획 문서 34개)
+**총 문서:** 105개 (작업 로그 71개, 계획 문서 34개)
 **개발 기간:** 2026-02-19 ~ 2026-12-11
 
 ---
@@ -378,6 +378,7 @@ kstrati(태백산분지 층서) 패키지를 위한 범용 뷰어 기능 추가.
 | 068 | 작업 | v0.3.8 (certifi/mcp 고정), v0.3.9 (Hub TLS 검증 복구), 운영 포트 127.0.0.1, `.guides`, MCP 테스트 `sys.executable` | `20261211_068_security_deploy_hardening_and_env.md` |
 | 069 | 작업 | MCP 정상화: 여러 패키지 (`package` 인자, `list_packages`) + stateless Streamable HTTP + SSE 메시지 Mount 수정 | `20261211_069_mcp_multi_package.md` |
 | 070 | 작업 | v0.3.10, paleo-server 컨테이너 교체 (MCP 켬, 127.0.0.1, KOPRI 프록시 CA 빌드 secret, named volume) | `20261211_070_paleo_server_deploy_0.3.10.md` |
+| 071 | 작업 | MCP named query: `params_json`을 선언으로 처리 (목록 형식 오류, 타입 이름이 값으로 들어가던 문제) | `20261211_071_mcp_params_json_declaration.md` |
 
 **결과:** emSign CA 침해 대응 `certifi>=2026.10.19`, `mcp<2`. Docker 서버의 `SCODA_HUB_SSL_VERIFY=0` 기본값 제거. dolfinid 컨테이너 `127.0.0.1:8081` 바인딩 + `DEPLOY.md` 신설. paleo-server에 `.venv`(Python 3.14) 구성, MCP 서브프로세스 테스트가 테스트 인터프리터를 쓰도록 수정 → 312 passed. MCP가 여러 패키지를 지원 (`package` 인자, 모든 패키지의 dynamic 도구), `/mcp` stateless Streamable HTTP로 gunicorn 다중 워커 대응 → 329 passed. v0.3.10으로 paleo-server 컨테이너 교체 (0.3.5에서, MCP 켬, KOPRI 프록시 CA로 Hub TLS 검증 유지).
 
@@ -601,7 +602,7 @@ Manifest-driven 제네릭 CRUD 시스템 (Admin/Viewer 모드 분리).
 
 | 유형 | 접두사 | 개수 | 설명 |
 |------|--------|------|------|
-| 작업 로그 | `NNN` (숫자) | 70 | 완료된 작업의 상세 기록 |
+| 작업 로그 | `NNN` (숫자) | 71 | 완료된 작업의 상세 기록 |
 | 계획 문서 | `PNN` | 34 | 작업 전 설계/계획 (구현 기록 포함) |
 
 ## 테스트 수 추이
@@ -618,6 +619,7 @@ Manifest-driven 제네릭 CRUD 시스템 (Admin/Viewer 모드 분리).
 | 07-10 | 312 | 실측 (`pytest tests/`) — title 어서션 수정 포함 |
 | 12-11 | 312 | 실측 (paleo-server `.venv`, Python 3.14.4) |
 | 12-11 | 329 | MCP 여러 패키지 + Streamable HTTP 17개 추가 |
+| 12-11 | 333 | params_json 선언 처리 4개 추가 |
 
 ## 버전 이력
 

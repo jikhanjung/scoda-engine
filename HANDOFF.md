@@ -101,10 +101,11 @@
 | paleo-server 개발 환경 + MCP 테스트 `sys.executable` | Done | `devlog/20261211_068_security_deploy_hardening_and_env.md` |
 | MCP 정상화: 여러 패키지 (`package` 인자, `list_packages`) + Streamable HTTP | Done | `devlog/20261211_069_mcp_multi_package.md` |
 | v0.3.10 + paleo-server 컨테이너 교체 (MCP 켬, KOPRI 프록시 CA, 127.0.0.1) | Done | `devlog/20261211_070_paleo_server_deploy_0.3.10.md` |
+| MCP: `params_json` 선언 처리 (paleocore 목록 형식 쿼리) | Done (미배포) | `devlog/20261211_071_mcp_params_json_declaration.md` |
 
 ### Test Status
 
-- 329 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
+- 333 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
 - `tests/test_mcp_multi.py` (17 tests) — 여러 패키지 MCP dispatch, stdio, Streamable HTTP
 - MCP 서브프로세스 테스트는 `sys.executable`로 서버를 띄움 → venv 활성화 없이도 통과
 - `TestMetaPackage` (9 tests) in `tests/test_runtime.py` — kind 인식, meta/tree·bindings·composite-tree

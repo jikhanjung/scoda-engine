@@ -63,8 +63,20 @@ def _execute_named_query_internal(conn, query_name, params=None):
         return {"error": f"Named query '{query_name}' not found."}
 
     sql_query = query_row['sql']
-    db_params = json.loads(query_row['params_json']) if query_row['params_json'] else {}
-    merged_params = {**db_params, **params}
+    # params_json declares the query's parameters, as a list of names
+    # (["country_id"]) or a name -> type map ({"country_name": "text"}). It holds
+    # no values: fill each declared parameter the caller left out with None, as
+    # the web API does, so COALESCE(:param, default) works.
+    merged_params = dict(params)
+    if query_row['params_json']:
+        try:
+            declared = json.loads(query_row['params_json'])
+        except ValueError:
+            declared = []
+        if isinstance(declared, (list, dict)):
+            for pname in declared:
+                if isinstance(pname, str):
+                    merged_params.setdefault(pname, None)
 
     try:
         cursor.execute(sql_query, merged_params)

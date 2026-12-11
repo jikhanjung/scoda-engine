@@ -261,3 +261,45 @@ class TestStreamableHTTP:
         with TestClient(app) as client:
             body = client.get("/mcp/health").json()
         assert "streamable-http" in body["transports"]
+
+
+# ---------------------------------------------------------------------------
+# params_json is a declaration (names / name->type), never values
+# ---------------------------------------------------------------------------
+
+class TestParamsJsonDeclaration:
+    @pytest.fixture
+    def conn(self):
+        c = sqlite3.connect(":memory:")
+        c.row_factory = sqlite3.Row
+        c.execute("CREATE TABLE ui_queries (name TEXT, sql TEXT, params_json TEXT)")
+        c.execute("CREATE TABLE t (id INTEGER, label TEXT)")
+        c.executemany("INSERT INTO t VALUES (?, ?)", [(1, "a"), (2, "b")])
+        c.executemany("INSERT INTO ui_queries VALUES (?, ?, ?)", [
+            ("by_id_list", "SELECT label FROM t WHERE id = :id", '["id"]'),
+            ("by_id_map", "SELECT label FROM t WHERE id = :id", '{"id": "integer"}'),
+            ("optional", "SELECT label FROM t WHERE id = COALESCE(:id, 2)", '{"id": "integer"}'),
+            ("bad_json", "SELECT label FROM t WHERE id = :id", 'not json'),
+        ])
+        yield c
+        c.close()
+
+    def test_list_form(self, conn):
+        from scoda_engine.mcp_server import _execute_named_query_internal
+        r = _execute_named_query_internal(conn, "by_id_list", {"id": 1})
+        assert r["rows"] == [{"label": "a"}]
+
+    def test_map_form(self, conn):
+        from scoda_engine.mcp_server import _execute_named_query_internal
+        r = _execute_named_query_internal(conn, "by_id_map", {"id": 2})
+        assert r["rows"] == [{"label": "b"}]
+
+    def test_omitted_param_is_null_not_type_name(self, conn):
+        from scoda_engine.mcp_server import _execute_named_query_internal
+        r = _execute_named_query_internal(conn, "optional", {})
+        assert r["rows"] == [{"label": "b"}]  # COALESCE(NULL, 2), not "integer"
+
+    def test_invalid_params_json_is_ignored(self, conn):
+        from scoda_engine.mcp_server import _execute_named_query_internal
+        r = _execute_named_query_internal(conn, "bad_json", {"id": 1})
+        assert r["rows"] == [{"label": "a"}]
