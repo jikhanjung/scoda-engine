@@ -1,8 +1,30 @@
-# scoda-server 운영 배포 (dolfinid)
+# scoda-server 운영 배포 (dolfinid, paleo-server)
 
 일반 Docker 사용법은 `deploy/README.md`. 이 문서는 운영 호스트의 레이아웃과 운영 변경 기록이다.
+운영 호스트는 둘이다: **dolfinid** (GCP) 와 **paleo-server** (KOPRI 내부).
 
-## 레이아웃
+## paleo-server
+
+- 호스트: **paleo-server** (KOPRI 내부망). 컨테이너 `scoda-server`.
+- compose: 이 저장소 체크아웃 `/home/paleoadmin/projects/scoda-engine/deploy/` 에서 직접 빌드·실행한다
+  (`docker compose build && docker compose up -d`). 이미지 `honestjung/scoda-server:<버전>` 은 로컬 빌드이고 Docker Hub 에 올리지 않는다.
+  - `deploy/.env` (gitignored): `SCODA_PUBLIC_PORT=127.0.0.1:8081`, `SCODA_ENABLE_MCP=1`, `SCODA_WORKERS=2`, `SCODA_LOG_LEVEL=info`.
+  - `deploy/docker-compose.override.yml` (gitignored): KOPRI TLS 검사 프록시용 CA. 호스트 `/etc/ssl/certs/ca-certificates.crt`
+    (공개 루트 + `KOPRI SSL`) 를 빌드 secret `hub_ca` 와 런타임 `SCODA_HUB_SSL_CERT=/etc/scoda/hub-ca.pem` 으로 넘긴다.
+    github.io 는 프록시가 `KOPRI SSL` 로 다시 서명하고, raw.githubusercontent.com 은 그대로 온다 — 그래서 KOPRI CA 만으로는 안 된다.
+- 데이터: named volume `scoda-server_scoda-data` → `/data`.
+- 앞단: 호스트 nginx `/etc/nginx/sites-enabled/scoda-server` 가 **:8080** 에서 받아 `127.0.0.1:8081` 로 프록시 (`/mcp` 포함, HTTP/1.0 프록시라 SSE 는 버퍼링될 수 있다 — MCP 는 `/mcp` Streamable HTTP 를 쓴다).
+- 배포:
+
+```bash
+cd /home/paleoadmin/projects/scoda-engine/deploy
+docker compose build        # Hub 패키지를 빌드 중에 받는다 (~4분)
+docker compose up -d
+docker ps --filter name=scoda-server --format "{{.Image}} {{.Ports}} {{.Status}}"
+curl -s http://127.0.0.1:8080/healthz
+```
+
+## dolfinid
 
 - 호스트: **dolfinid** (GCP, 외부 IP 34.64.158.160). 컨테이너 `scoda-server`.
 - 디렉토리: `/srv/scoda-server/`
@@ -13,7 +35,7 @@
 - 앞단: 호스트 nginx `/etc/nginx/sites-enabled/scoda-server` 가 **:8080** 에서 받아 `127.0.0.1:8081` 로 프록시한다 (`/mcp` 포함).
 - 이미지: GitHub Actions `release.yml` 이 `honestjung/scoda-server:<버전>` 과 `:latest` 를 Docker Hub 에 올린다.
 
-## 배포
+### 배포 (dolfinid)
 
 ```bash
 ssh dolfinid '/srv/scoda-server/deploy.sh 0.3.9'
@@ -33,3 +55,9 @@ ssh dolfinid 'docker ps --filter name=scoda-server --format "{{.Image}} {{.Ports
   - 버전은 0.3.9 그대로 (코드 변경 없음, 새 판 안 냄).
   - 확인: `ss -ltn | grep :8081` → `127.0.0.1:8081` 만, 외부 IP 에서 :8081 닫힘, 컨테이너 healthy.
   - 같은 날 같은 이유로 fcmanager 도 바꿨다 (0.6.28, `BIND_ADDR`).
+- **2026-12-11 paleo-server: 0.3.5 → 0.3.10, MCP 켬** (이 서버는 이전까지 이 문서에 없었다)
+  - 이전 상태: 이미지 0.3.5 (3월), `0.0.0.0:8081` (외부 IP 로 직접 접근 가능), `SCODA_HUB_SSL_VERIFY=0`, volume 없음 (`/data` 가 컨테이너 안).
+  - 원인: KOPRI TLS 검사 프록시 때문에 컨테이너 안 Hub TLS 검증이 실패해 검증을 꺼 두었던 것. → 호스트 CA 묶음을 빌드 secret · 런타임 마운트로 넘겨 검증을 켠 채로 빌드·동기화 (Dockerfile `--mount=type=secret,id=hub_ca`).
+  - 바꾼 것: 0.3.10 로컬 빌드, `127.0.0.1:8081`, `SCODA_ENABLE_MCP=1`, `SCODA_HUB_SSL_CERT`, named volume `scoda-data`.
+  - 백업: 교체 전 컨테이너 `/data` (패키지 13개 + overlay DB 4개, annotation 0건) 와 `docker inspect` → `/home/paleoadmin/backups/scoda-server-20261211/`. overlay 는 새 volume 에 복원하지 않았다 (메타데이터 2줄씩뿐).
+  - 확인: healthy, nginx :8080 → `/healthz` 0.3.10 · 패키지 13, `/mcp` 로 12개 데이터 패키지 조회, `ss` 에 `127.0.0.1:8081` 만, 외부 IP :8081 닫힘, 컨테이너 안 Hub index 검증 fetch OK.

@@ -32,7 +32,8 @@ The viewer will be available at `http://127.0.0.1:8081` (or the address set in `
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `DEFAULT_PACKAGE` | _(auto)_ | Default package to serve (baked into image). If empty, first package is used |
-| `SCODA_HUB_SSL_VERIFY` (build arg) | `1` | Set `--build-arg SCODA_HUB_SSL_VERIFY=0` only when building behind a TLS-inspecting proxy. It applies to the build-time package fetch only; the running server always verifies TLS |
+| `hub_ca` (build secret) | _(none)_ | CA bundle (PEM) for the build-time package fetch, for a TLS-inspecting proxy. See [Behind a TLS-inspecting proxy](#behind-a-tls-inspecting-proxy) |
+| `SCODA_HUB_SSL_VERIFY` (build arg) | `1` | `0` turns TLS verification off for the build-time fetch only. Prefer the `hub_ca` secret |
 
 ### Runtime (override without rebuild)
 
@@ -42,6 +43,33 @@ The viewer will be available at `http://127.0.0.1:8081` (or the address set in `
 | `SCODA_PUBLIC_PORT` | `127.0.0.1:8081` | Host address and port (`[ip:]port`). Default is localhost only |
 | `SCODA_WORKERS` | `2` | Gunicorn worker count |
 | `SCODA_LOG_LEVEL` | `info` | Log level (debug, info, warning, error) |
+| `SCODA_ENABLE_MCP` | `0` | `1` serves MCP at `/mcp` (Streamable HTTP, stateless; works with several workers) and `/mcp/sse` (SSE, single worker only). Viewer mode still lets MCP clients add/delete annotations |
+| `SCODA_HUB_SSL_CERT` | _(none)_ | CA bundle (PEM) path inside the container for the Hub sync |
+
+Packages and overlay DBs live in the named volume `scoda-data` (`/data`), so they
+survive `docker compose up -d` with a new image. A new volume is seeded from the
+image's `/data`; after that the Hub sync keeps it current.
+
+### Behind a TLS-inspecting proxy
+
+If the network re-signs TLS (institutional inspection proxy), give the build and the
+server a CA bundle that trusts the proxy *and* the public roots (some hosts may not
+be intercepted) — e.g. the host's system bundle. Put this in
+`deploy/docker-compose.override.yml` (gitignored; compose loads it automatically):
+
+```yaml
+services:
+  app:
+    build:
+      secrets: [hub_ca]
+    environment:
+      - SCODA_HUB_SSL_CERT=/etc/scoda/hub-ca.pem
+    volumes:
+      - /etc/ssl/certs/ca-certificates.crt:/etc/scoda/hub-ca.pem:ro
+secrets:
+  hub_ca:
+    file: /etc/ssl/certs/ca-certificates.crt
+```
 
 ## Architecture
 

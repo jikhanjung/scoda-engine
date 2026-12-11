@@ -100,6 +100,7 @@
 | `.guides` 공용 가이드 링크 | Done | `9bdad22` |
 | paleo-server 개발 환경 + MCP 테스트 `sys.executable` | Done | `devlog/20261211_068_security_deploy_hardening_and_env.md` |
 | MCP 정상화: 여러 패키지 (`package` 인자, `list_packages`) + Streamable HTTP | Done | `devlog/20261211_069_mcp_multi_package.md` |
+| v0.3.10 + paleo-server 컨테이너 교체 (MCP 켬, KOPRI 프록시 CA, 127.0.0.1) | Done | `devlog/20261211_070_paleo_server_deploy_0.3.10.md` |
 
 ### Test Status
 
@@ -118,12 +119,18 @@
 
 ### Recent Sessions (2026-03-14 ~ 2026-12-11) Summary
 
+**2026-12-11: v0.3.10 — paleo-server 배포**
+1. paleo-server nginx(:8080)가 붙는 `scoda-server`는 이 저장소 `deploy/`의 compose 컨테이너였다. 0.3.5, `0.0.0.0:8081`, Hub TLS 검증 꺼짐 상태였음.
+2. KOPRI TLS 검사 프록시(`KOPRI SSL` CA) 때문에 컨테이너 안 검증이 실패 → 호스트 CA 묶음을 빌드 secret `hub_ca` + 런타임 `SCODA_HUB_SSL_CERT`로 (gitignored `deploy/docker-compose.override.yml`).
+3. 0.3.10 로컬 빌드로 교체: `127.0.0.1:8081`, `SCODA_ENABLE_MCP=1`, named volume `scoda-data`. 운영 기록은 `DEPLOY.md` (paleo-server 섹션 신설).
+4. dolfinid는 0.3.9 그대로 (MCP 꺼짐). Docker Hub에는 0.3.10을 올리지 않음.
+
 **2026-12-11: MCP 정상화 (여러 패키지)**
 1. **원인**: MCP 도구가 '활성 패키지' 하나만 봐서, 디렉터리 스캔 서버에서는 legacy 경로(프로젝트 루트 DB)로 떨어졌다. `/mcp/messages`는 Route로 잘못 등록되어 매 POST가 500. SSE는 세션이 워커 메모리에 있어 gunicorn 워커 2개에서 실패.
 2. **여러 패키지**: `list_packages` 도구, 모든 built-in에 선택 인자 `package`, 기본 패키지 규칙(활성 → legacy 단일 DB → 유일한 데이터 패키지), 모든 패키지의 dynamic 도구 수집(이름 충돌 시 `package` enum), meta-package는 조회 대상 제외.
 3. **전송**: stateless Streamable HTTP를 `/mcp`·`/mcp/`에 추가(워커 수 무관), SSE 메시지는 `Mount`로 수정, MCP 라우트를 `/{package}/`보다 앞에.
 4. **CLI**: `--scoda-path`가 여러 파일·디렉터리를 받음, `--package`로 기본 패키지.
-5. **미결**: 운영 compose에 `SCODA_ENABLE_MCP=1`이 없어 `/mcp`가 꺼져 있음 — 켤지 결정 필요 (viewer 모드에서도 annotation 쓰기 가능).
+5. paleo-server는 0.3.10으로 MCP를 켰다 (아래 항목). dolfinid는 아직 꺼져 있다.
 
 **2026-12-11: paleo-server 개발 환경 + 문서 현행화**
 1. **환경**: `.guides` → `../devdocs/guides` 링크, `.venv`(Python 3.14.4) 생성, `pip install -e ./core -e ".[dev]"`.
@@ -276,7 +283,7 @@ core/scoda_engine_core/     # PyPI: scoda-engine-core v0.1.1 (pure stdlib, zero 
 ├── hub_client.py           # Hub: fetch index, compare, download, SSL fallback
 └── validate_manifest.py    # Manifest validator/linter (pure functions)
 
-scoda_engine/               # PyPI: scoda-engine v0.3.9 (desktop/server)
+scoda_engine/               # PyPI: scoda-engine v0.3.10 (desktop/server)
 ├── scoda_package.py        # Backward-compat shim → scoda_engine_core
 ├── app.py                  # FastAPI web server (multi-package APIRouter + CRUD)
 ├── entity_schema.py        # P21: FieldDef/EntitySchema parser + validation
@@ -402,3 +409,4 @@ paleo-server(`/home/paleoadmin/projects/scoda-engine`)에는 위 구성이 되�
 | 보안·배포 정비 + 개발 환경 (v0.3.8~0.3.9) | `devlog/20261211_068_security_deploy_hardening_and_env.md` |
 | MCP 여러 패키지 + Streamable HTTP | `devlog/20261211_069_mcp_multi_package.md` |
 | MCP guide | `docs/MCP_GUIDE.md` |
+| paleo-server 배포 0.3.10 + KOPRI 프록시 CA | `devlog/20261211_070_paleo_server_deploy_0.3.10.md` |

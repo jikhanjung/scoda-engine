@@ -43,3 +43,7 @@ images/
 
 # shared guides: local symlink to ../devdocs/guides (devdocs is private)
 .guides
+
+# Host-specific deploy settings
+deploy/.env
+deploy/docker-compose.override.yml

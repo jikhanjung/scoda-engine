@@ -2,7 +2,7 @@ name: scoda-server
 
 services:
   app:
-    image: honestjung/scoda-server:0.3.9
+    image: honestjung/scoda-server:0.3.10
     container_name: scoda-server
     build:
       context: ..
@@ -17,6 +17,13 @@ services:
       - SCODA_WORKERS=${SCODA_WORKERS:-2}
       - SCODA_LOG_LEVEL=${SCODA_LOG_LEVEL:-info}
       - SCODA_HUB_SYNC=1
+      # MCP at /mcp (Streamable HTTP, stateless — safe with several workers). Off unless set.
+      # Note: viewer mode still lets MCP clients add/delete annotations in the overlay DBs.
+      - SCODA_ENABLE_MCP=${SCODA_ENABLE_MCP:-0}
+    volumes:
+      # Packages and overlay DBs (annotations, preferences) survive container replacement.
+      # A new volume is seeded from the image's /data; afterwards the hub sync updates it.
+      - scoda-data:/data
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/healthz')"]
       interval: 30s
@@ -24,3 +31,6 @@ services:
       start_period: 10s
       retries: 3
     restart: unless-stopped
+
+volumes:
+  scoda-data:

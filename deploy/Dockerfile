@@ -32,11 +32,17 @@ COPY deploy/gunicorn.conf.py /app/gunicorn.conf.py
 
 # Download all latest .scoda packages from Hub at build time
 COPY deploy/fetch_packages.py /tmp/fetch_packages.py
-# TLS verification stays on. Only on a network that re-signs TLS (institutional
-# inspection proxy) build with --build-arg SCODA_HUB_SSL_VERIFY=0. It is a build arg,
-# not ENV, so it never reaches the running server's daily hub sync.
+# TLS verification stays on. On a network that re-signs TLS (institutional
+# inspection proxy) pass a CA bundle that trusts the proxy as the build secret
+# "hub_ca" (docker build --secret id=hub_ca,src=/etc/ssl/certs/ca-certificates.crt,
+# or the compose override in deploy/README.md); at run time mount it and set
+# SCODA_HUB_SSL_CERT. --build-arg SCODA_HUB_SSL_VERIFY=0 turns verification off
+# for the build only (a build arg, not ENV): avoid it.
 ARG SCODA_HUB_SSL_VERIFY=1
-RUN mkdir -p /data && python /tmp/fetch_packages.py --dest /data/ && \
+RUN --mount=type=secret,id=hub_ca,required=false \
+    mkdir -p /data && \
+    if [ -s /run/secrets/hub_ca ]; then export SCODA_HUB_SSL_CERT=/run/secrets/hub_ca; fi && \
+    python /tmp/fetch_packages.py --dest /data/ && \
     chown -R scoda:scoda /data && rm /tmp/fetch_packages.py
 
 # Multi-package serving: all packages in /data/ are served simultaneously.
