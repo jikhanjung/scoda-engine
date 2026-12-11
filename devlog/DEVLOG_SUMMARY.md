@@ -647,3 +647,4 @@ Manifest-driven 제네릭 CRUD 시스템 (Admin/Viewer 모드 분리).
 | 10-23 | scoda-engine (Desktop) | 0.3.8 | certifi>=2026.10.19 (emSign CA 침해), mcp<2 |
 | 10-23 | scoda-engine (Desktop) | 0.3.9 | Docker 서버 Hub TLS 검증 복구 |
 | 12-11 | scoda-engine (Desktop) | 0.3.10 | MCP 여러 패키지 + Streamable HTTP, Dockerfile CA 빌드 secret, compose volume·MCP 옵션 |
+| 12-11 | scoda-engine (Desktop) | 0.3.11 | MCP params_json 선언 처리 (paleo-server 배포) |

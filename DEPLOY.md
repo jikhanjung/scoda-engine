@@ -61,3 +61,8 @@ ssh dolfinid 'docker ps --filter name=scoda-server --format "{{.Image}} {{.Ports
   - 바꾼 것: 0.3.10 로컬 빌드, `127.0.0.1:8081`, `SCODA_ENABLE_MCP=1`, `SCODA_HUB_SSL_CERT`, named volume `scoda-data`.
   - 백업: 교체 전 컨테이너 `/data` (패키지 13개 + overlay DB 4개, annotation 0건) 와 `docker inspect` → `/home/paleoadmin/backups/scoda-server-20261211/`. overlay 는 새 volume 에 복원하지 않았다 (메타데이터 2줄씩뿐).
   - 확인: healthy, nginx :8080 → `/healthz` 0.3.10 · 패키지 13, `/mcp` 로 12개 데이터 패키지 조회, `ss` 에 `127.0.0.1:8081` 만, 외부 IP :8081 닫힘, 컨테이너 안 Hub index 검증 fetch OK.
+- **2026-12-11 paleo-server: 0.3.10 → 0.3.11** (MCP `params_json` 선언 처리, devlog #071)
+  - 같은 날 trilobase 세션이 `/data` 볼륨의 패키지를 trilobita 0.3.5 · paleocore 0.1.5 로 바꿨다 (나라별 쿼리 수정, trilobase 릴리스 v0.3.5 · v0.3.6). 옛 파일은 `/home/paleoadmin/backups/scoda-server-20261211/data`.
+  - Hub 인덱스는 아직 trilobita 0.3.4 · paleocore 0.1.3 을 가리킨다 — scoda-engine "Docs + Hub Pages" workflow 가 2026-06-16 부터 `disabled_inactivity`. 동기화는 더 새 버전만 받으므로 되돌아가지 않는다.
+  - `docker compose build && docker compose up -d`. 0.3.10 이미지는 롤백용으로 남겨 둠.
+  - 확인: healthy, `/healthz` 0.3.11 · 패키지 13, MCP 로 paleocore `country_regions(45)` 6건 · `country_detail(3)` China region_count 48, trilobita `genera_by_country("South Korea")` 31건 · `country_detail(45)` taxa_count 31, traceback 0, `127.0.0.1:8081` 만.
