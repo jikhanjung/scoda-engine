@@ -24,7 +24,7 @@ A `.scoda` package bundles:
 - **CRUD framework**: manifest-driven entity editing with FK autocomplete, constraints, and hooks
 - **3-DB architecture**: canonical (read-only) + overlay (user edits) + dependency (ATTACH)
 - **Mobile responsive**: hamburger menu, slide-out tree drawer, adaptive controls
-- **MCP server**: 7 built-in tools + dynamic tools from `.scoda` packages (stdio + SSE)
+- **MCP server**: 8 built-in tools + dynamic tools from `.scoda` packages, multi-package aware (stdio, Streamable HTTP, SSE)
 - **Hub integration**: static registry for package discovery, download, and auto-update
 - **Docker deployment**: production-ready with gunicorn
 - **Offline support**: all vendor JS/CSS bundled (D3, Bootstrap, icons)
@@ -72,11 +72,12 @@ docker compose up
 
 ```bash
 # stdio mode (for Claude Desktop)
-scoda-mcp --package mydata.scoda
+scoda-mcp --scoda-path mydata.scoda
+scoda-mcp --scoda-path /path/to/packages/      # several packages (tools take `package`)
 
-# SSE mode (integrated with web server)
+# HTTP mode (integrated with web server)
 scoda-serve --scoda-path mydata.scoda
-# MCP available at http://localhost:8080/mcp/sse
+# MCP available at http://localhost:8080/mcp (Streamable HTTP) and /mcp/sse (SSE)
 ```
 
 ### GUI Control Panel

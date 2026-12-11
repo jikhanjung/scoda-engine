@@ -11,7 +11,7 @@
 - [Overview](#overview)
 - [Installation and Setup](#installation-and-setup)
 - [MCP Tool Structure](#mcp-tool-structure)
-- [Builtin Tools (7)](#builtin-tools-7)
+- [Builtin Tools (8)](#builtin-tools-8)
 - [Dynamic Tools](#dynamic-tools)
 - [Usage Examples](#usage-examples)
 - [SCODA Principles](#scoda-principles)
@@ -25,7 +25,7 @@ The SCODA Desktop MCP server enables LLMs to query data from `.scoda` packages t
 
 ### Key Features
 
-- **7 Builtin Tools**: Available across all `.scoda` packages (metadata, provenance, queries, annotations)
+- **8 Builtin Tools**: Available across all `.scoda` packages (metadata, provenance, queries, annotations)
 - **Dynamic Tools**: Dynamically loaded from `mcp_tools.json` within `.scoda` packages for domain-specific tools
 - **Domain-Agnostic**: No domain-specific logic in runtime code
 - **SCODA Principles**: DB is truth, MCP is access, LLM is narration
@@ -40,7 +40,7 @@ The SCODA Desktop MCP server enables LLMs to query data from `.scoda` packages t
          ▼
 ┌───────────────────────────────────┐
 │  ScodaDesktop_mcp.exe             │
-│  - 7 builtin tools (always)      │
+│  - 8 builtin tools (always)      │
 │  - N dynamic tools (per package) │
 │  - SQL validation layer          │
 └────────┬──────────────────────────┘
@@ -117,14 +117,47 @@ pip install mcp>=1.0.0 starlette uvicorn
 
 ```bash
 # stdio mode (default)
-python -m scoda_engine.mcp_server
+python -m scoda_engine.mcp_server --scoda-path mydata.scoda
 
-# SSE mode
-python -m scoda_engine.mcp_server --mode sse --port 8081
+# Several packages: a directory and/or several files, optional default package
+python -m scoda_engine.mcp_server --scoda-path /path/to/packages/
+python -m scoda_engine.mcp_server --scoda-path a.scoda b.scoda --package a
+
+# Standalone HTTP mode (Streamable HTTP at /, SSE at /sse)
+python -m scoda_engine.mcp_server --mode sse --port 8081 --scoda-path /path/to/packages/
 
 # Health check
 curl http://localhost:8081/health
 ```
+
+### HTTP endpoints (web server with `SCODA_ENABLE_MCP=1`)
+
+| Path | Transport | Notes |
+|------|-----------|-------|
+| `/mcp` or `/mcp/` | Streamable HTTP, stateless | Recommended. No session is kept, so it works behind several gunicorn workers. |
+| `/mcp/sse` + `/mcp/messages/` | SSE (legacy) | The session lives in one worker's memory: use only with a single worker. |
+| `/mcp/health` | — | Health check |
+
+---
+
+## Multiple Packages
+
+The server can query several packages at once (a scanned directory, several
+`--scoda-path` files, the desktop GUI, or the production web server).
+
+- `list_packages` shows the loaded packages, the default package, and each
+  package's dynamic tools. Meta-packages are listed but are not queryable
+  (they have no data DB; query their member packages).
+- Every built-in tool takes an optional `package` argument.
+- Without `package`, the default package is used: the active package
+  (GUI/CLI selection, a single `--scoda-path` file, `--package`), else the only
+  data package. With several packages and no default the call returns an error
+  listing the names.
+- Dynamic tools from **all** packages are listed. A tool defined by one package
+  is prefixed with `[package]` in its description and needs no `package`
+  argument. A tool name defined by several packages gets a `package` enum and
+  needs `package` unless the default package defines it.
+- Annotations are written to the overlay DB of the package the call targets.
 
 ---
 
@@ -134,16 +167,17 @@ The tools in the SCODA Desktop MCP server are divided into two layers:
 
 | Layer | Tool Count | Source | Description |
 |-------|-----------|--------|-------------|
-| **Builtin** | 7 (fixed) | Runtime code | Common to all `.scoda` packages |
+| **Builtin** | 8 (fixed) | Runtime code | Common to all `.scoda` packages |
 | **Dynamic** | Per package | `mcp_tools.json` | Domain-specific tools |
 
-**When `list_tools` is called**: The 7 builtin tools and N dynamic tools are combined and returned together.
+**When `list_tools` is called**: The 8 builtin tools and the dynamic tools of every loaded package are combined and returned together.
 
 ---
 
-## Builtin Tools (7)
+## Builtin Tools (8)
 
 General-purpose tools that are always available across all `.scoda` packages.
+Tools 1–7 take an optional `package` argument (see [Multiple Packages](#multiple-packages)).
 
 ### 1. `get_metadata`
 
@@ -281,6 +315,24 @@ Deletes an annotation.
 ```json
 {
   "message": "Annotation with ID 1 deleted."
+}
+```
+
+### 8. `list_packages`
+
+Lists the packages the server can query.
+
+**Parameters:** None
+
+**Response:**
+```json
+{
+  "default_package": null,
+  "packages": [
+    {"name": "trilobase", "title": "Trilobase", "version": "1.0.0", "kind": "package",
+     "is_default": false, "queryable": true, "dynamic_tools": ["search_genera"]}
+  ],
+  "note": "Several packages are loaded; pass 'package'. Available: brachiobase, trilobase"
 }
 ```
 

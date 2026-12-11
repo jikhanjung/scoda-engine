@@ -1665,7 +1665,7 @@ class TestDynamicMcpTools:
         tools = _get_builtin_tools()
         tool_names = {t.name for t in tools}
         assert tool_names == _BUILTIN_TOOL_NAMES
-        assert len(tools) == 7
+        assert len(tools) == 8  # 7 data tools + list_packages
 
     def test_dynamic_tools_from_mcp_tools_json(self, generic_mcp_tools_data):
         """_get_dynamic_tools should create Tool objects from mcp_tools data."""

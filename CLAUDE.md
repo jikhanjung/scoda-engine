@@ -89,7 +89,7 @@ scoda-engine/
 - **Manifest-driven UI**: Views, detail modals, and actions defined in DB `ui_manifest`
 - **Named queries**: SQL in `ui_queries` table, executed via `/api/{package}/queries/<name>/execute`
 - **Composite detail**: `/api/{package}/composite/<view>?id=N` assembles multi-query responses
-- **MCP tools**: Built-in (7) + dynamic from `mcp_tools.json` in `.scoda` package
+- **MCP tools**: Built-in (8, incl. `list_packages`) + dynamic from `mcp_tools.json` of every loaded package; tools take optional `package`
 - **3-DB architecture**: canonical (main) + overlay (user annotations) + dependency (ATTACH)
 - **Meta-package**: `kind: "meta-package"` — `meta_tree.json` + `package_bindings.json`으로 하위 패키지 집약, D3 radial tree 시각화
 

@@ -1351,11 +1351,18 @@ def package_index(request: Request, package: str):
 
 
 # ---------------------------------------------------------------------------
-# Mount MCP SSE server as sub-application at /mcp (opt-in via SCODA_ENABLE_MCP=1)
+# Mount MCP server (Streamable HTTP + SSE) at /mcp (opt-in via SCODA_ENABLE_MCP=1)
 # ---------------------------------------------------------------------------
 if os.environ.get('SCODA_ENABLE_MCP') == '1':
-    from .mcp_server import create_mcp_app
-    app.mount("/mcp", create_mcp_app())
+    from starlette.routing import Mount as _Mount, Route as _Route
+    from .mcp_server import create_mcp_app, StreamableHTTPApp
+    # Put the MCP routes first: the viewer's /{package}/ route would otherwise
+    # take /mcp/. /mcp (no trailing slash) is the Streamable HTTP endpoint too,
+    # so clients need not follow a redirect for POST.
+    app.router.routes[0:0] = [
+        _Route("/mcp", endpoint=StreamableHTTPApp(), methods=["GET", "POST", "DELETE"]),
+        _Mount("/mcp", app=create_mcp_app()),
+    ]
 
 
 if __name__ == '__main__':

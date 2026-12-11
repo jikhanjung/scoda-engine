@@ -99,10 +99,12 @@
 | 운영 포트 127.0.0.1:8081 바인딩 + `DEPLOY.md` | Done | `d917ec4`, `21ebed9` |
 | `.guides` 공용 가이드 링크 | Done | `9bdad22` |
 | paleo-server 개발 환경 + MCP 테스트 `sys.executable` | Done | `devlog/20261211_068_security_deploy_hardening_and_env.md` |
+| MCP 정상화: 여러 패키지 (`package` 인자, `list_packages`) + Streamable HTTP | Done | `devlog/20261211_069_mcp_multi_package.md` |
 
 ### Test Status
 
-- 312 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
+- 329 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
+- `tests/test_mcp_multi.py` (17 tests) — 여러 패키지 MCP dispatch, stdio, Streamable HTTP
 - MCP 서브프로세스 테스트는 `sys.executable`로 서버를 띄움 → venv 활성화 없이도 통과
 - `TestMetaPackage` (9 tests) in `tests/test_runtime.py` — kind 인식, meta/tree·bindings·composite-tree
 - All fixtures converted to domain-independent generic data
@@ -115,6 +117,13 @@
 - 없음
 
 ### Recent Sessions (2026-03-14 ~ 2026-12-11) Summary
+
+**2026-12-11: MCP 정상화 (여러 패키지)**
+1. **원인**: MCP 도구가 '활성 패키지' 하나만 봐서, 디렉터리 스캔 서버에서는 legacy 경로(프로젝트 루트 DB)로 떨어졌다. `/mcp/messages`는 Route로 잘못 등록되어 매 POST가 500. SSE는 세션이 워커 메모리에 있어 gunicorn 워커 2개에서 실패.
+2. **여러 패키지**: `list_packages` 도구, 모든 built-in에 선택 인자 `package`, 기본 패키지 규칙(활성 → legacy 단일 DB → 유일한 데이터 패키지), 모든 패키지의 dynamic 도구 수집(이름 충돌 시 `package` enum), meta-package는 조회 대상 제외.
+3. **전송**: stateless Streamable HTTP를 `/mcp`·`/mcp/`에 추가(워커 수 무관), SSE 메시지는 `Mount`로 수정, MCP 라우트를 `/{package}/`보다 앞에.
+4. **CLI**: `--scoda-path`가 여러 파일·디렉터리를 받음, `--package`로 기본 패키지.
+5. **미결**: 운영 compose에 `SCODA_ENABLE_MCP=1`이 없어 `/mcp`가 꺼져 있음 — 켤지 결정 필요 (viewer 모드에서도 annotation 쓰기 가능).
 
 **2026-12-11: paleo-server 개발 환경 + 문서 현행화**
 1. **환경**: `.guides` → `../devdocs/guides` 링크, `.venv`(Python 3.14.4) 생성, `pip install -e ./core -e ".[dev]"`.
@@ -254,7 +263,9 @@ scoda-engine contains no domain-specific code. All domain logic comes from `.sco
 
 ### MCP Tools
 
-- 7 built-in tools + dynamic tools loaded from `mcp_tools.json` in `.scoda` packages
+- 8 built-in tools (incl. `list_packages`) + dynamic tools from `mcp_tools.json` of every loaded package
+- Every tool takes optional `package`; default = active package → legacy single DB → the only data package
+- HTTP (`SCODA_ENABLE_MCP=1`): `/mcp` Streamable HTTP stateless (multi-worker safe), `/mcp/sse` SSE (single worker only)
 
 ### Package Layout (Monorepo)
 
@@ -288,7 +299,7 @@ scoda_engine/               # PyPI: scoda-engine v0.3.9 (desktop/server)
 git clone <repo-url> scoda-engine
 cd scoda-engine
 python3 -m venv .venv            # .venv는 gitignore
-.venv/bin/pip install -e ./core -e ".[dev]"
+.venv/bin/pip install -e ./core -e ".[dev,web]"   # web = gunicorn
 ln -s ../devdocs/guides .guides  # devdocs 체크아웃이 옆에 있을 때 (gitignore, 커밋 금지)
 ```
 
@@ -389,3 +400,5 @@ paleo-server(`/home/paleoadmin/projects/scoda-engine`)에는 위 구성이 되�
 | Correlation chart display | `devlog/20260415_063_correlation_chart_display.md` |
 | Map selector + rank_display | `devlog/20260416_065_map_selector_and_rank_display.md` |
 | 보안·배포 정비 + 개발 환경 (v0.3.8~0.3.9) | `devlog/20261211_068_security_deploy_hardening_and_env.md` |
+| MCP 여러 패키지 + Streamable HTTP | `devlog/20261211_069_mcp_multi_package.md` |
+| MCP guide | `docs/MCP_GUIDE.md` |

@@ -11,7 +11,7 @@
 - [개요](#개요)
 - [설치 및 설정](#설치-및-설정)
 - [MCP 도구 구조](#mcp-도구-구조)
-- [Builtin 도구 (7개)](#builtin-도구-7개)
+- [Builtin 도구 (8개)](#builtin-도구-8개)
 - [Dynamic 도구](#dynamic-도구)
 - [사용 예시](#사용-예시)
 - [SCODA 원칙](#scoda-원칙)
@@ -40,7 +40,7 @@ SCODA Desktop MCP 서버는 **Model Context Protocol**을 통해 LLM이 `.scoda`
          ▼
 ┌───────────────────────────────────┐
 │  ScodaDesktop_mcp.exe             │
-│  - 7 builtin tools (항상 제공)    │
+│  - 8 builtin tools (항상 제공)    │
 │  - N dynamic tools (패키지별)     │
 │  - SQL validation layer          │
 └────────┬──────────────────────────┘
@@ -117,14 +117,43 @@ pip install mcp>=1.0.0 starlette uvicorn
 
 ```bash
 # stdio 모드 (기본)
-python -m scoda_engine.mcp_server
+python -m scoda_engine.mcp_server --scoda-path mydata.scoda
 
-# SSE 모드
-python -m scoda_engine.mcp_server --mode sse --port 8081
+# 여러 패키지: 디렉터리 및/또는 여러 파일, 기본 패키지는 선택
+python -m scoda_engine.mcp_server --scoda-path /path/to/packages/
+python -m scoda_engine.mcp_server --scoda-path a.scoda b.scoda --package a
+
+# 단독 HTTP 모드 (Streamable HTTP는 /, SSE는 /sse)
+python -m scoda_engine.mcp_server --mode sse --port 8081 --scoda-path /path/to/packages/
 
 # Health check
 curl http://localhost:8081/health
 ```
+
+### HTTP 엔드포인트 (웹 서버, `SCODA_ENABLE_MCP=1`)
+
+| 경로 | 전송 방식 | 비고 |
+|------|-----------|------|
+| `/mcp` 또는 `/mcp/` | Streamable HTTP, stateless | 권장. 세션을 보관하지 않으므로 gunicorn 워커가 여럿이어도 동작한다. |
+| `/mcp/sse` + `/mcp/messages/` | SSE (구식) | 세션이 워커 하나의 메모리에 있다. 워커 1개일 때만 쓴다. |
+| `/mcp/health` | — | Health check |
+
+---
+
+## 여러 패키지
+
+서버는 여러 패키지를 한꺼번에 조회할 수 있다 (디렉터리 스캔, 여러 `--scoda-path` 파일,
+데스크톱 GUI, 운영 웹 서버).
+
+- `list_packages`: 로드된 패키지, 기본 패키지, 패키지별 dynamic 도구를 보여 준다.
+  meta-package도 목록에 나오지만 자체 DB가 없어 조회 대상이 아니다 (member 패키지를 조회한다).
+- 모든 builtin 도구는 선택 인자 `package`를 받는다.
+- `package`가 없으면 기본 패키지를 쓴다: 활성 패키지(GUI/CLI 선택, `--scoda-path` 파일 하나,
+  `--package`), 없으면 하나뿐인 데이터 패키지. 패키지가 여럿인데 기본이 없으면 이름 목록이 담긴 오류를 돌려준다.
+- dynamic 도구는 **모든** 패키지의 것이 나온다. 한 패키지만 정의한 도구는 설명 앞에 `[패키지]`가
+  붙고 `package` 없이 부를 수 있다. 여러 패키지가 같은 이름으로 정의한 도구는 `package` enum이 붙고,
+  기본 패키지가 정의하지 않았다면 `package`가 필요하다.
+- annotation은 호출 대상 패키지의 overlay DB에 쓴다.
 
 ---
 
@@ -134,16 +163,17 @@ SCODA Desktop MCP 서버의 도구는 두 계층으로 나뉩니다:
 
 | 계층 | 도구 수 | 출처 | 설명 |
 |------|---------|------|------|
-| **Builtin** | 7개 (고정) | 런타임 코드 | 모든 `.scoda` 패키지에 공통 |
+| **Builtin** | 8개 (고정) | 런타임 코드 | 모든 `.scoda` 패키지에 공통 |
 | **Dynamic** | 패키지별 | `mcp_tools.json` | 도메인 전용 도구 |
 
-**`list_tools` 호출 시**: Builtin 7개 + Dynamic N개가 합쳐져 반환됩니다.
+**`list_tools` 호출 시**: Builtin 8개 + 로드된 모든 패키지의 Dynamic 도구가 합쳐져 반환됩니다.
 
 ---
 
-## Builtin 도구 (7개)
+## Builtin 도구 (8개)
 
 모든 `.scoda` 패키지에서 항상 사용 가능한 범용 도구입니다.
+1–7번 도구는 선택 인자 `package`를 받습니다 ([여러 패키지](#여러-패키지) 참고).
 
 ### 1. `get_metadata`
 
@@ -281,6 +311,25 @@ SCODA artifact 메타데이터를 조회합니다.
 ```json
 {
   "message": "Annotation with ID 1 deleted."
+}
+```
+
+
+### 8. `list_packages`
+
+서버가 조회할 수 있는 패키지 목록을 돌려줍니다.
+
+**파라미터:** 없음
+
+**응답:**
+```json
+{
+  "default_package": null,
+  "packages": [
+    {"name": "trilobase", "title": "Trilobase", "version": "1.0.0", "kind": "package",
+     "is_default": false, "queryable": true, "dynamic_tools": ["search_genera"]}
+  ],
+  "note": "Several packages are loaded; pass 'package'. Available: brachiobase, trilobase"
 }
 ```
 

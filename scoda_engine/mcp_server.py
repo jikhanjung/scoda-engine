@@ -11,13 +11,14 @@ from mcp.types import Tool, TextContent
 import json
 import asyncio
 from starlette.applications import Starlette
-from starlette.routing import Route
+from starlette.routing import Mount, Route
 from starlette.responses import Response
 import uvicorn
 
 logger = logging.getLogger(__name__)
 
-from scoda_engine_core import get_db, ensure_overlay_db, get_mcp_tools
+from scoda_engine_core import get_db, get_mcp_tools, get_registry
+from scoda_engine_core.scoda_package import get_active_package_name
 
 def row_to_dict(row):
     return dict(row)
@@ -129,17 +130,120 @@ def _execute_composite_for_mcp(conn, view_name, entity_id):
 
 
 # ---------------------------------------------------------------------------
+# Package resolution (multi-package serving)
+# ---------------------------------------------------------------------------
+#
+# The MCP server can see several packages at once: the production server scans a
+# directory, the desktop GUI registers several .scoda files. Every tool takes an
+# optional ``package`` argument. Without it the default package is used:
+#
+#   1. the active package (GUI/CLI selection, single --scoda-path file);
+#   2. legacy single-DB mode (SCODA_DB_PATH, --db-path, tests);
+#   3. the only data package in the registry;
+#   4. legacy auto-resolution when the registry holds no data package.
+#
+# With two or more data packages and none of the above, the call fails with a
+# message that lists the package names (see the ``list_packages`` tool).
+# Meta-packages have no data DB and cannot be queried directly.
+
+PACKAGE_ARG = 'package'
+
+
+class PackageSelectionError(Exception):
+    """The tool call could not be bound to a single data package."""
+
+
+def _legacy_configured():
+    """True when a single DB was set up outside the registry (tests, --db-path, SCODA_DB_PATH)."""
+    from scoda_engine_core import scoda_package as _sp
+    return _sp._canonical_db is not None or bool(os.environ.get('SCODA_DB_PATH'))
+
+
+def _registry_packages():
+    """Return {name: info} for every registered package (meta-packages included)."""
+    return {p['name']: p for p in get_registry().list_packages()}
+
+
+def _data_package_names():
+    """Names of registered packages that have a data DB (not meta-packages)."""
+    return [n for n, p in _registry_packages().items() if p.get('kind') != 'meta-package']
+
+
+def _default_package_name():
+    """Return the package used when a call names none.
+
+    Returns a package name, or None for legacy single-DB mode. Raises
+    PackageSelectionError when several data packages are loaded and none is
+    the default.
+    """
+    active = get_active_package_name()
+    if active:
+        return active
+    if _legacy_configured():
+        return None
+    names = _data_package_names()
+    if len(names) == 1:
+        return names[0]
+    if not names:
+        return None
+    raise PackageSelectionError(
+        f"Several packages are loaded; pass '{PACKAGE_ARG}'. "
+        f"Available: {', '.join(sorted(names))}"
+    )
+
+
+def _resolve_package(package=None):
+    """Return the package name a call targets (None = legacy single DB)."""
+    if not package:
+        return _default_package_name()
+    packages = _registry_packages()
+    if package not in packages:
+        if package == get_active_package_name():
+            return package
+        names = sorted(n for n, p in packages.items() if p.get('kind') != 'meta-package')
+        raise PackageSelectionError(
+            f"Package not found: {package}. Available: {', '.join(names) or '(none)'}"
+        )
+    info = packages[package]
+    if info.get('kind') == 'meta-package':
+        members = ', '.join(info.get('member_packages') or []) or '(none)'
+        raise PackageSelectionError(
+            f"'{package}' is a meta-package and has no data of its own; "
+            f"query one of its member packages: {members}"
+        )
+    return package
+
+
+def _connect(package_name):
+    """Open a connection for a resolved package (None = legacy single DB)."""
+    if package_name is None:
+        return get_db()
+    return get_registry().get_db(package_name)
+
+
+def _open_db(package=None):
+    """Resolve ``package`` and open its DB. Returns (package_name, conn)."""
+    name = _resolve_package(package)
+    return name, _connect(name)
+
+
+# ---------------------------------------------------------------------------
 # Dynamic tool execution
 # ---------------------------------------------------------------------------
 
-def _execute_dynamic_tool(tool_def, arguments):
+def _execute_dynamic_tool(tool_def, arguments, conn=None):
     """Execute a dynamically defined MCP tool based on its query_type.
+
+    Uses ``conn`` if given (it stays open), otherwise opens the default
+    package DB and closes it afterwards.
 
     Returns a result dict suitable for JSON serialization.
     """
     query_type = tool_def.get('query_type')
     logger.debug("Dynamic tool: query_type=%s", query_type)
-    conn = get_db()
+    own_conn = conn is None
+    if own_conn:
+        conn = get_db()
 
     try:
         if query_type == 'single':
@@ -186,108 +290,165 @@ def _execute_dynamic_tool(tool_def, arguments):
         else:
             return {"error": f"Unknown query_type: {query_type}"}
     finally:
-        conn.close()
+        if own_conn:
+            conn.close()
 
 
 # ---------------------------------------------------------------------------
 # Built-in tool handler functions
 # ---------------------------------------------------------------------------
+#
+# Each takes an optional ``package``; see "Package resolution" above.
 
-def execute_named_query(query_name: str, params: dict = None) -> list[dict] | dict:
+def execute_named_query(query_name: str, params: dict = None, package: str = None) -> list[dict] | dict:
     """Execute a predefined named SQL query from the ui_queries table."""
-    conn = get_db()
-    result = _execute_named_query_internal(conn, query_name, params)
-    conn.close()
-    return result
+    _, conn = _open_db(package)
+    try:
+        return _execute_named_query_internal(conn, query_name, params)
+    finally:
+        conn.close()
 
-def get_annotations(entity_type: str, entity_id: int) -> list[dict]:
+
+def get_metadata(package: str = None) -> dict:
+    """Return the artifact_metadata key/value pairs."""
+    _, conn = _open_db(package)
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT key, value FROM artifact_metadata")
+        return {row['key']: row['value'] for row in cursor.fetchall()}
+    finally:
+        conn.close()
+
+
+def get_annotations(entity_type: str, entity_id: int, package: str = None) -> list[dict]:
     """Retrieve user annotations for a specific entity."""
-    conn = get_db()
-    cursor = conn.cursor()
+    _, conn = _open_db(package)
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, entity_type, entity_id, entity_name, annotation_type, content, author, created_at
+            FROM overlay.user_annotations
+            WHERE entity_type = ? AND entity_id = ?
+            ORDER BY created_at DESC, id DESC
+        """, (entity_type, entity_id))
+        return [row_to_dict(row) for row in cursor.fetchall()]
+    finally:
+        conn.close()
 
-    cursor.execute("""
-        SELECT id, entity_type, entity_id, entity_name, annotation_type, content, author, created_at
-        FROM overlay.user_annotations
-        WHERE entity_type = ? AND entity_id = ?
-        ORDER BY created_at DESC, id DESC
-    """, (entity_type, entity_id))
-    annotations = [row_to_dict(row) for row in cursor.fetchall()]
-    conn.close()
-    return annotations
 
-def add_annotation(entity_type: str, entity_id: int, entity_name: str, annotation_type: str, content: str, author: str = None) -> dict:
-    """Add a new user annotation to an entity. This writes to the local overlay database."""
-    conn = get_db()
-    cursor = conn.cursor()
-
+def add_annotation(entity_type: str, entity_id: int, entity_name: str, annotation_type: str,
+                   content: str, author: str = None, package: str = None) -> dict:
+    """Add a new user annotation to an entity. This writes to the package's overlay database."""
     if not entity_type:
         return {"error": "entity_type is required"}
-
     if not annotation_type:
         return {"error": "annotation_type is required"}
 
-    cursor.execute("""
-        INSERT INTO overlay.user_annotations (entity_type, entity_id, entity_name, annotation_type, content, author)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (entity_type, entity_id, entity_name, annotation_type, content, author))
-    conn.commit()
-
-    annotation_id = cursor.lastrowid
-
-    cursor.execute("""
-        SELECT id, entity_type, entity_id, entity_name, annotation_type, content, author, created_at
-        FROM overlay.user_annotations WHERE id = ?
-    """, (annotation_id,))
-    annotation = row_to_dict(cursor.fetchone())
-    conn.close()
-
-    return annotation
-
-def delete_annotation(annotation_id: int) -> dict:
-    """Delete a user annotation by its ID."""
-    conn = get_db()
-    cursor = conn.cursor()
-
-    cursor.execute("SELECT id FROM overlay.user_annotations WHERE id = ?", (annotation_id,))
-    if not cursor.fetchone():
+    _, conn = _open_db(package)
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO overlay.user_annotations (entity_type, entity_id, entity_name, annotation_type, content, author)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (entity_type, entity_id, entity_name, annotation_type, content, author))
+        conn.commit()
+        annotation_id = cursor.lastrowid
+        cursor.execute("""
+            SELECT id, entity_type, entity_id, entity_name, annotation_type, content, author, created_at
+            FROM overlay.user_annotations WHERE id = ?
+        """, (annotation_id,))
+        return row_to_dict(cursor.fetchone())
+    finally:
         conn.close()
-        return {"error": f"Annotation with ID {annotation_id} not found."}
 
-    cursor.execute("DELETE FROM overlay.user_annotations WHERE id = ?", (annotation_id,))
-    conn.commit()
-    conn.close()
-    return {"message": f"Annotation with ID {annotation_id} deleted."}
 
-def get_provenance() -> list[dict]:
+def delete_annotation(annotation_id: int, package: str = None) -> dict:
+    """Delete a user annotation by its ID."""
+    _, conn = _open_db(package)
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM overlay.user_annotations WHERE id = ?", (annotation_id,))
+        if not cursor.fetchone():
+            return {"error": f"Annotation with ID {annotation_id} not found."}
+        cursor.execute("DELETE FROM overlay.user_annotations WHERE id = ?", (annotation_id,))
+        conn.commit()
+        return {"message": f"Annotation with ID {annotation_id} deleted."}
+    finally:
+        conn.close()
+
+
+def get_provenance(package: str = None) -> list[dict]:
     """Get data provenance information."""
-    conn = get_db()
-    cursor = conn.cursor()
+    _, conn = _open_db(package)
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, source_type, citation, description, year, url
+            FROM provenance
+            ORDER BY id
+        """)
+        return [row_to_dict(s) for s in cursor.fetchall()]
+    finally:
+        conn.close()
 
-    cursor.execute("""
-        SELECT id, source_type, citation, description, year, url
-        FROM provenance
-        ORDER BY id
-    """)
-    sources = cursor.fetchall()
 
-    conn.close()
-
-    return [row_to_dict(s) for s in sources]
-
-def list_available_queries() -> list[dict]:
+def list_available_queries(package: str = None) -> list[dict]:
     """Get list of available named queries."""
-    conn = get_db()
-    cursor = conn.cursor()
+    _, conn = _open_db(package)
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, name, description, params_json, created_at
+            FROM ui_queries
+            ORDER BY name
+        """)
+        return [row_to_dict(q) for q in cursor.fetchall()]
+    finally:
+        conn.close()
 
-    cursor.execute("""
-        SELECT id, name, description, params_json, created_at
-        FROM ui_queries
-        ORDER BY name
-    """)
-    queries = cursor.fetchall()
-    conn.close()
 
-    return [row_to_dict(q) for q in queries]
+def list_packages() -> dict:
+    """List the packages this server can query, and which one is the default."""
+    try:
+        default = _default_package_name()
+        default_error = None
+    except PackageSelectionError as e:
+        default, default_error = None, str(e)
+
+    catalog = _dynamic_catalog()
+    tools_by_pkg = {}
+    for tool_name, defs in catalog.items():
+        for pkg_name in defs:
+            tools_by_pkg.setdefault(pkg_name, []).append(tool_name)
+
+    packages = []
+    for name, info in _registry_packages().items():
+        if _legacy_configured() and get_active_package_name() is None:
+            break  # legacy single-DB mode: the registry entry is not what tools query
+        entry = {
+            'name': name,
+            'title': info.get('title'),
+            'version': info.get('version'),
+            'kind': info.get('kind', 'package'),
+            'description': info.get('description', ''),
+            'record_count': info.get('record_count', 0),
+            'is_default': name == default,
+            'dynamic_tools': sorted(tools_by_pkg.get(name, [])),
+        }
+        if info.get('kind') == 'meta-package':
+            entry['queryable'] = False
+            entry['member_packages'] = info.get('member_packages', [])
+        else:
+            entry['queryable'] = True
+        packages.append(entry)
+
+    result = {'default_package': default, 'packages': packages}
+    if not packages:
+        result['mode'] = 'single-db'
+        result['dynamic_tools'] = sorted(tools_by_pkg.get(None, []))
+    if default_error:
+        result['note'] = default_error
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -298,85 +459,114 @@ _BUILTIN_TOOL_NAMES = {
     'execute_named_query', 'list_available_queries',
     'get_metadata', 'get_provenance',
     'get_annotations', 'add_annotation', 'delete_annotation',
+    'list_packages',
+}
+
+_PACKAGE_PROPERTY = {
+    "type": "string",
+    "description": (
+        "Optional: name of the package to query (see list_packages). "
+        "Required only when several packages are loaded and none is the default."
+    ),
 }
 
 
+def _with_package_arg(schema, names=None):
+    """Return a copy of an input schema with an optional ``package`` property."""
+    schema = json.loads(json.dumps(schema or {"type": "object"}))
+    schema.setdefault("type", "object")
+    props = schema.setdefault("properties", {})
+    prop = dict(_PACKAGE_PROPERTY)
+    if names:
+        prop["enum"] = sorted(names)
+    props[PACKAGE_ARG] = prop
+    return schema
+
+
 def _get_builtin_tools():
-    """Return the 7 built-in Tool definitions (generic, not domain-specific)."""
+    """Return the built-in Tool definitions (generic, not domain-specific)."""
+    try:
+        names = _data_package_names() if not _legacy_configured() else None
+    except Exception:  # registry problems must not break tool listing
+        logger.exception("Could not list packages for tool schemas")
+        names = None
+    if names is not None and len(names) < 2:
+        names = None  # no point in an enum with a single choice
+
+    def schema(properties=None, required=None):
+        return _with_package_arg(
+            {"type": "object", "properties": properties or {}, "required": required or []},
+            names,
+        )
+
     return [
+        Tool(
+            name="list_packages",
+            description=(
+                "List the data packages this server can query, which one is used when a tool "
+                "call names none, and each package's domain-specific tools."
+            ),
+            inputSchema={"type": "object", "properties": {}, "required": []}
+        ),
         Tool(
             name="execute_named_query",
             description="Execute a predefined named SQL query from the ui_queries table.",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "query_name": {"type": "string", "description": "The name of the query to execute (see /api/queries for available names)."},
-                    "params": {"type": "object", "description": "A dictionary of parameters to pass to the query.", "additionalProperties": True, "default": {}}
-                },
-                "required": ["query_name"]
-            }
+            inputSchema=schema({
+                "query_name": {"type": "string", "description": "The name of the query to execute (see list_available_queries)."},
+                "params": {"type": "object", "description": "A dictionary of parameters to pass to the query.", "additionalProperties": True, "default": {}}
+            }, ["query_name"])
         ),
         Tool(
             name="list_available_queries",
             description="List all available named queries stored in the database.",
-            inputSchema={"type": "object", "properties": {}, "required": []}
+            inputSchema=schema()
         ),
         Tool(
             name="get_metadata",
             description="Get SCODA artifact metadata (name, version, license, etc.).",
-            inputSchema={"type": "object", "properties": {}, "required": []}
+            inputSchema=schema()
         ),
         Tool(
             name="get_provenance",
             description="Get provenance information about the data sources.",
-            inputSchema={"type": "object", "properties": {}, "required": []}
+            inputSchema=schema()
         ),
         Tool(
             name="get_annotations",
             description="Retrieve user annotations for a specific entity (genus, family, etc.).",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "entity_type": {"type": "string", "description": "The type of entity (e.g., 'genus', 'family', 'order')."},
-                    "entity_id": {"type": "integer", "description": "The ID of the entity."}
-                },
-                "required": ["entity_type", "entity_id"]
-            }
+            inputSchema=schema({
+                "entity_type": {"type": "string", "description": "The type of entity (e.g., 'genus', 'family', 'order')."},
+                "entity_id": {"type": "integer", "description": "The ID of the entity."}
+            }, ["entity_type", "entity_id"])
         ),
         Tool(
             name="add_annotation",
-            description="Add a new user annotation to an entity. This writes to the local overlay database.",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "entity_type": {"type": "string", "description": "The type of entity (e.g., 'genus', 'family', 'order')."},
-                    "entity_id": {"type": "integer", "description": "The ID of the entity."},
-                    "entity_name": {"type": "string", "description": "The name of the entity for matching across releases."},
-                    "annotation_type": {"type": "string", "description": "The type of annotation (e.g., 'note', 'correction', 'alternative', 'link')."},
-                    "content": {"type": "string", "description": "The content of the annotation."},
-                    "author": {"type": "string", "description": "Optional: The author of the annotation."}
-                },
-                "required": ["entity_type", "entity_id", "entity_name", "annotation_type", "content"]
-            }
+            description="Add a new user annotation to an entity. This writes to the package's local overlay database.",
+            inputSchema=schema({
+                "entity_type": {"type": "string", "description": "The type of entity (e.g., 'genus', 'family', 'order')."},
+                "entity_id": {"type": "integer", "description": "The ID of the entity."},
+                "entity_name": {"type": "string", "description": "The name of the entity for matching across releases."},
+                "annotation_type": {"type": "string", "description": "The type of annotation (e.g., 'note', 'correction', 'alternative', 'link')."},
+                "content": {"type": "string", "description": "The content of the annotation."},
+                "author": {"type": "string", "description": "Optional: The author of the annotation."}
+            }, ["entity_type", "entity_id", "entity_name", "annotation_type", "content"])
         ),
         Tool(
             name="delete_annotation",
             description="Delete a user annotation by its ID.",
-            inputSchema={
-                "type": "object",
-                "properties": {"annotation_id": {"type": "integer", "description": "The ID of the annotation to delete."}},
-                "required": ["annotation_id"]
-            }
+            inputSchema=schema({
+                "annotation_id": {"type": "integer", "description": "The ID of the annotation to delete."}
+            }, ["annotation_id"])
         ),
     ]
 
 
 # ---------------------------------------------------------------------------
-# Dynamic tools (loaded from mcp_tools.json in .scoda package)
+# Dynamic tools (loaded from mcp_tools.json in .scoda packages)
 # ---------------------------------------------------------------------------
 
 def _get_dynamic_tools():
-    """Load MCP tools from the active package's mcp_tools.json.
+    """Load MCP tools from the default package's mcp_tools.json (single-package view).
 
     Returns a list of Tool objects, or empty list if no mcp_tools.json.
     """
@@ -395,11 +585,96 @@ def _get_dynamic_tools():
 
 
 def _get_dynamic_tool_defs():
-    """Return the raw tool definitions from mcp_tools.json (for call_tool dispatch)."""
+    """Return the raw tool definitions from the default package's mcp_tools.json."""
     mcp_tools_data = get_mcp_tools()
     if not mcp_tools_data:
         return {}
     return {t['name']: t for t in mcp_tools_data.get('tools', [])}
+
+
+def _dynamic_catalog():
+    """Collect dynamic tools from every queryable package.
+
+    Returns {tool_name: {package_name: tool_def}}. In legacy single-DB mode the
+    package key is None. Tools whose name clashes with a built-in are skipped.
+    """
+    catalog = {}
+
+    def add(pkg_name, data):
+        for tool_def in (data or {}).get('tools', []):
+            name = tool_def.get('name')
+            if not name:
+                continue
+            if name in _BUILTIN_TOOL_NAMES:
+                logger.warning("Package %s: dynamic tool '%s' shadows a built-in; skipped",
+                               pkg_name, name)
+                continue
+            catalog.setdefault(name, {})[pkg_name] = tool_def
+
+    if _legacy_configured() and get_active_package_name() is None:
+        add(None, get_mcp_tools())
+        return catalog
+
+    reg = get_registry()
+    names = _data_package_names()
+    active = get_active_package_name()
+    if active and active not in names:
+        names.append(active)
+    for pkg_name in names:
+        try:
+            add(pkg_name, reg.get_mcp_tools(pkg_name))
+        except Exception:
+            logger.exception("Could not load mcp_tools.json of %s", pkg_name)
+    if not names:
+        add(None, get_mcp_tools())
+    return catalog
+
+
+def _dynamic_tool_list(catalog):
+    """Build Tool objects from the catalog, adding ``package`` where it matters."""
+    multi = len({p for defs in catalog.values() for p in defs}) > 1
+    tools = []
+    for name, defs in catalog.items():
+        pkgs = [p for p in defs if p is not None]
+        first = next(iter(defs.values()))
+        schema = first.get('input_schema', {"type": "object", "properties": {}, "required": []})
+        description = first.get('description', '')
+        if multi and pkgs:
+            schema = _with_package_arg(schema, pkgs if len(pkgs) > 1 else None)
+            if len(pkgs) == 1:
+                description = f"[{pkgs[0]}] {description}"
+            else:
+                description = (f"[{', '.join(sorted(pkgs))}] {description} "
+                               f"(defined by several packages; pass '{PACKAGE_ARG}').")
+        tools.append(Tool(name=name, description=description, inputSchema=schema))
+    return tools
+
+
+def _pick_dynamic_def(defs, package):
+    """Choose which package's definition of a dynamic tool to run.
+
+    Returns (package_name, tool_def). Raises PackageSelectionError.
+    """
+    if package:
+        if package not in defs:
+            raise PackageSelectionError(
+                f"Package '{package}' does not define this tool. "
+                f"Defined by: {', '.join(sorted(str(p) for p in defs))}"
+            )
+        return _resolve_package(package), defs[package]
+    if len(defs) == 1:
+        pkg_name, tool_def = next(iter(defs.items()))
+        return pkg_name, tool_def
+    try:
+        default = _default_package_name()
+    except PackageSelectionError:
+        default = None
+    if default in defs:
+        return default, defs[default]
+    raise PackageSelectionError(
+        f"Several packages define this tool; pass '{PACKAGE_ARG}'. "
+        f"Defined by: {', '.join(sorted(str(p) for p in defs))}"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -408,78 +683,113 @@ def _get_dynamic_tool_defs():
 
 app = Server("scoda-desktop")
 
+
+def _text(result):
+    return [TextContent(type="text", text=json.dumps(result, indent=2, default=str))]
+
+
 @app.list_tools()
 async def list_tools() -> list[Tool]:
-    """Return available MCP tools: builtin + dynamic."""
+    """Return available MCP tools: builtin + dynamic (from every loaded package)."""
     builtin = _get_builtin_tools()
-    dynamic = _get_dynamic_tools()
+    try:
+        dynamic = _dynamic_tool_list(_dynamic_catalog())
+    except Exception:
+        logger.exception("Could not load dynamic tools")
+        dynamic = []
     return builtin + dynamic
 
 
 @app.call_tool()
 async def call_tool(name: str, arguments: dict) -> list[TextContent]:
     """Handle tool calls — dispatch to builtin handler or dynamic executor."""
+    arguments = dict(arguments or {})
     logger.info("MCP call_tool: %s(%s)", name, ", ".join(f"{k}={v!r}" for k, v in arguments.items()) if arguments else "")
+    try:
+        return _text(_dispatch(name, arguments))
+    except PackageSelectionError as e:
+        return _text({"error": str(e)})
+    except Exception as e:
+        logger.exception("MCP tool %s failed", name)
+        return _text({"error": f"{type(e).__name__}: {e}"})
+
+
+def _dispatch(name, arguments):
+    package = arguments.pop(PACKAGE_ARG, None) if name in _BUILTIN_TOOL_NAMES else None
 
     # --- Built-in tools ---
+    if name == "list_packages":
+        return list_packages()
     if name == "execute_named_query":
-        query_name = arguments.get("query_name")
-        params = arguments.get("params")
-        result = execute_named_query(query_name, params)
-        return [TextContent(type="text", text=json.dumps(result, indent=2))]
-    elif name == "get_metadata":
-        conn = get_db()
-        cursor = conn.cursor()
-        cursor.execute("SELECT key, value FROM artifact_metadata")
-        metadata = {row['key']: row['value'] for row in cursor.fetchall()}
-        conn.close()
-        return [TextContent(type="text", text=json.dumps(metadata, indent=2))]
-    elif name == "get_provenance":
-        result = get_provenance()
-        return [TextContent(type="text", text=json.dumps(result, indent=2))]
-    elif name == "list_available_queries":
-        result = list_available_queries()
-        return [TextContent(type="text", text=json.dumps(result, indent=2))]
-    elif name == "get_annotations":
-        entity_type = arguments.get("entity_type")
-        entity_id = arguments.get("entity_id")
-        annotations = get_annotations(entity_type, entity_id)
-        return [TextContent(type="text", text=json.dumps(annotations, indent=2))]
-    elif name == "add_annotation":
-        entity_type = arguments.get("entity_type")
-        entity_id = arguments.get("entity_id")
-        entity_name = arguments.get("entity_name")
-        annotation_type = arguments.get("annotation_type")
-        content = arguments.get("content")
-        author = arguments.get("author")
-        result = add_annotation(entity_type, entity_id, entity_name, annotation_type, content, author)
-        return [TextContent(type="text", text=json.dumps(result, indent=2))]
-    elif name == "delete_annotation":
-        annotation_id = arguments.get("annotation_id")
-        result = delete_annotation(annotation_id)
-        return [TextContent(type="text", text=json.dumps(result, indent=2))]
+        return execute_named_query(arguments.get("query_name"), arguments.get("params"), package)
+    if name == "get_metadata":
+        return get_metadata(package)
+    if name == "get_provenance":
+        return get_provenance(package)
+    if name == "list_available_queries":
+        return list_available_queries(package)
+    if name == "get_annotations":
+        return get_annotations(arguments.get("entity_type"), arguments.get("entity_id"), package)
+    if name == "add_annotation":
+        return add_annotation(
+            arguments.get("entity_type"), arguments.get("entity_id"),
+            arguments.get("entity_name"), arguments.get("annotation_type"),
+            arguments.get("content"), arguments.get("author"), package,
+        )
+    if name == "delete_annotation":
+        return delete_annotation(arguments.get("annotation_id"), package)
 
     # --- Dynamic tools (from mcp_tools.json) ---
-    dynamic_defs = _get_dynamic_tool_defs()
-    if name in dynamic_defs:
-        result = _execute_dynamic_tool(dynamic_defs[name], arguments)
-        return [TextContent(type="text", text=json.dumps(result, indent=2))]
+    catalog = _dynamic_catalog()
+    if name in catalog:
+        defs = catalog[name]
+        own_props = (next(iter(defs.values())).get('input_schema') or {}).get('properties', {})
+        if PACKAGE_ARG not in own_props:
+            package = arguments.pop(PACKAGE_ARG, None)
+        pkg_name, tool_def = _pick_dynamic_def(defs, package)
+        conn = _connect(pkg_name)
+        try:
+            return _execute_dynamic_tool(tool_def, arguments, conn)
+        finally:
+            conn.close()
 
-    # Fallback for unknown tools
     logger.warning("Unknown MCP tool requested: %s", name)
-    return [TextContent(type="text", text=json.dumps({"error": f"Tool '{name}' not implemented."}))]
+    return {"error": f"Tool '{name}' not implemented."}
 
 async def run_stdio():
     """Run MCP server in stdio mode (for Claude Desktop spawning)."""
-    ensure_overlay_db()
     async with stdio_server() as (read_stream, write_stream):
         await app.run(read_stream, write_stream, app.create_initialization_options())
 
-def create_mcp_app() -> Starlette:
-    """Create MCP SSE Starlette app for mounting or standalone use."""
-    ensure_overlay_db()
+class StreamableHTTPApp:
+    """Stateless Streamable HTTP endpoint (ASGI app).
 
-    sse = SseServerTransport("/messages")
+    Each request is self-contained: no session is kept between requests, so any
+    worker of a multi-worker server (gunicorn) can answer it. The SSE transport
+    below keeps its session in one worker's memory and only works with a single
+    worker.
+
+    A session manager is created per request so that this app needs no lifespan
+    hook; mounted sub-applications do not get one from FastAPI.
+    """
+
+    async def __call__(self, scope, receive, send):
+        from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
+        manager = StreamableHTTPSessionManager(app, stateless=True, json_response=True)
+        async with manager.run():
+            await manager.handle_request(scope, receive, send)
+
+
+def create_mcp_app() -> Starlette:
+    """Create the MCP HTTP app for mounting (at /mcp) or standalone use.
+
+    Endpoints, relative to the mount point:
+      /          Streamable HTTP, stateless (recommended; works with several workers)
+      /sse       SSE stream (legacy transport; single worker only)
+      /messages  SSE message POSTs
+      /health    health check
+    """
+    sse = SseServerTransport("/messages/")
 
     async def handle_sse(request):
         """Handle SSE connections."""
@@ -491,17 +801,13 @@ def create_mcp_app() -> Starlette:
             )
         return Response()
 
-    async def handle_messages(request):
-        """Handle message POST requests."""
-        return await sse.handle_post_message(request.scope, request.receive, request._send)
-
     async def health_check(request):
         """Simple health check endpoint."""
         return Response(
             content=json.dumps({
                 "status": "ok",
                 "service": "scoda-desktop-mcp",
-                "mode": "sse"
+                "transports": ["streamable-http", "sse"],
             }),
             media_type="application/json"
         )
@@ -509,8 +815,11 @@ def create_mcp_app() -> Starlette:
     return Starlette(
         routes=[
             Route("/sse", endpoint=handle_sse),
-            Route("/messages", endpoint=handle_messages, methods=["POST"]),
+            # handle_post_message sends its own response: mount it as an ASGI app,
+            # not as a request/response endpoint.
+            Mount("/messages", app=sse.handle_post_message),
             Route("/health", endpoint=health_check),
+            Route("/", endpoint=StreamableHTTPApp(), methods=["GET", "POST", "DELETE"]),
         ]
     )
 
@@ -519,11 +828,42 @@ def run_sse(host: str = "localhost", port: int = 8081):
     """Run MCP server in SSE mode (HTTP server for persistent connections)."""
     starlette_app = create_mcp_app()
 
-    logger.info("MCP Server (SSE mode) starting on http://%s:%d", host, port)
+    logger.info("MCP Server (HTTP) starting on http://%s:%d", host, port)
+    logger.info("   Streamable HTTP: http://%s:%d/", host, port)
     logger.info("   SSE endpoint: http://%s:%d/sse", host, port)
     logger.info("   Health check: http://%s:%d/health", host, port)
 
     uvicorn.run(starlette_app, host=host, port=port, log_level="info")
+
+def _load_scoda_paths(paths, default_package=None):
+    """Register .scoda files and scan directories into the default registry.
+
+    One file and no ``default_package``: that file becomes the active package
+    (the old single-package behaviour). Otherwise ``default_package``, if given,
+    becomes active, and calls that name no package must pick one when several
+    are loaded.
+    """
+    from scoda_engine_core import set_active_package, register_scoda_path
+    from scoda_engine_core import scoda_package as _sp
+
+    if len(paths) == 1 and os.path.isfile(paths[0]) and not default_package:
+        register_scoda_path(os.path.abspath(paths[0]))
+        return
+
+    if _sp._registry is None:
+        _sp._registry = _sp.PackageRegistry()  # do not scan the default directory
+    reg = _sp._registry
+    dirs = [os.path.abspath(p) for p in paths if os.path.isdir(p)]
+    files = [os.path.abspath(p) for p in paths if not os.path.isdir(p)]
+    if len(dirs) > 1:
+        raise SystemExit("--scoda-path: give at most one directory (and any number of files)")
+    if dirs:
+        reg.scan(dirs[0])  # scan() rebuilds the registry, so it goes first
+    for f in files:
+        reg.register_path(f)
+    if default_package:
+        set_active_package(default_package)
+
 
 def main():
     """Main entry point - parse args and run in appropriate mode."""
@@ -548,15 +888,25 @@ def main():
     parser.add_argument(
         "--scoda-path",
         type=str,
+        nargs="+",
         default=None,
-        help="Path to a .scoda file to load"
+        help=("One or more .scoda files or directories. A directory is scanned for "
+              "*.scoda files. A single file becomes the default package.")
+    )
+    parser.add_argument(
+        "--package",
+        type=str,
+        default=None,
+        help="Default package for tool calls that name none (multi-package mode)"
     )
 
     args = parser.parse_args()
 
     if args.scoda_path:
-        from scoda_engine_core import register_scoda_path
-        register_scoda_path(args.scoda_path)
+        _load_scoda_paths(args.scoda_path, args.package)
+    elif args.package:
+        from scoda_engine_core import set_active_package
+        set_active_package(args.package)
 
     if args.mode == "stdio":
         asyncio.run(run_stdio())
