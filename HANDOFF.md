@@ -102,10 +102,11 @@
 | MCP 정상화: 여러 패키지 (`package` 인자, `list_packages`) + Streamable HTTP | Done | `devlog/20261211_069_mcp_multi_package.md` |
 | v0.3.10 + paleo-server 컨테이너 교체 (MCP 켬, KOPRI 프록시 CA, 127.0.0.1) | Done | `devlog/20261211_070_paleo_server_deploy_0.3.10.md` |
 | MCP: `params_json` 선언 처리 (paleocore 목록 형식 쿼리) + v0.3.11 paleo-server 배포 | Done | `devlog/20261211_071_mcp_params_json_declaration.md` |
+| v0.3.12: overlay 읽기 전용 (`SCODA_OVERLAY_READONLY`, 운영 기본) + MCP SSE 제거, paleo-server 배포 | Done | `devlog/20261211_072_overlay_readonly_and_sse_removal.md` |
 
 ### Test Status
 
-- 333 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
+- 338 tests passing: `.venv/bin/python -m pytest tests/` (2026-12-11 실측, paleo-server, Python 3.14.4)
 - `tests/test_mcp_multi.py` (17 tests) — 여러 패키지 MCP dispatch, stdio, Streamable HTTP
 - MCP 서브프로세스 테스트는 `sys.executable`로 서버를 띄움 → venv 활성화 없이도 통과
 - `TestMetaPackage` (9 tests) in `tests/test_runtime.py` — kind 인식, meta/tree·bindings·composite-tree
@@ -119,6 +120,10 @@
 - 없음
 
 ### Recent Sessions (2026-03-14 ~ 2026-12-11) Summary
+
+**2026-12-11: v0.3.12 — overlay 읽기 전용 + SSE 제거**
+1. 운영 웹 서버는 overlay(annotation, preference)를 방문자 모두가 공유 → `SCODA_OVERLAY_READONLY=1` 기본 (웹 API 403, 뷰어 폼 숨김, MCP 쓰기 도구 숨김). 데스크톱은 기본 0.
+2. MCP SSE(`/mcp/sse`) 제거, `/mcp` Streamable HTTP만. paleo-server 0.3.12 배포.
 
 **2026-12-11: v0.3.11 — MCP params_json 수정 배포**
 1. MCP가 `params_json`(파라미터 선언)을 기본값으로 병합하던 것을 웹 API처럼 선언으로 처리 (devlog #071). paleo-server 0.3.11로 교체.
@@ -278,7 +283,8 @@ scoda-engine contains no domain-specific code. All domain logic comes from `.sco
 
 - 8 built-in tools (incl. `list_packages`) + dynamic tools from `mcp_tools.json` of every loaded package
 - Every tool takes optional `package`; default = active package → legacy single DB → the only data package
-- HTTP (`SCODA_ENABLE_MCP=1`): `/mcp` Streamable HTTP stateless (multi-worker safe), `/mcp/sse` SSE (single worker only)
+- HTTP (`SCODA_ENABLE_MCP=1`): `/mcp` Streamable HTTP stateless (multi-worker safe). SSE removed in 0.3.12
+- `SCODA_OVERLAY_READONLY=1` (serve_web default): annotation/preference writes refused (web API 403, MCP write tools hidden)
 
 ### Package Layout (Monorepo)
 
@@ -289,12 +295,12 @@ core/scoda_engine_core/     # PyPI: scoda-engine-core v0.1.1 (pure stdlib, zero 
 ├── hub_client.py           # Hub: fetch index, compare, download, SSL fallback
 └── validate_manifest.py    # Manifest validator/linter (pure functions)
 
-scoda_engine/               # PyPI: scoda-engine v0.3.11 (desktop/server)
+scoda_engine/               # PyPI: scoda-engine v0.3.12 (desktop/server)
 ├── scoda_package.py        # Backward-compat shim → scoda_engine_core
 ├── app.py                  # FastAPI web server (multi-package APIRouter + CRUD)
 ├── entity_schema.py        # P21: FieldDef/EntitySchema parser + validation
 ├── crud_engine.py          # P21: Generic CRUD engine (FK, constraints, hooks)
-├── mcp_server.py           # MCP server (stdio/SSE)
+├── mcp_server.py           # MCP server (stdio/Streamable HTTP)
 ├── gui.py                  # Tkinter GUI (multi-package serving)
 ├── serve.py                # uvicorn launcher (--db-path, --mode admin|viewer)
 ├── serve_web.py            # Production web launcher (gunicorn/Docker)

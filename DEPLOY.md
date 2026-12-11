@@ -66,3 +66,7 @@ ssh dolfinid 'docker ps --filter name=scoda-server --format "{{.Image}} {{.Ports
   - Hub 인덱스는 아직 trilobita 0.3.4 · paleocore 0.1.3 을 가리킨다 — scoda-engine "Docs + Hub Pages" workflow 가 2026-06-16 부터 `disabled_inactivity`. 동기화는 더 새 버전만 받으므로 되돌아가지 않는다.
   - `docker compose build && docker compose up -d`. 0.3.10 이미지는 롤백용으로 남겨 둠.
   - 확인: healthy, `/healthz` 0.3.11 · 패키지 13, MCP 로 paleocore `country_regions(45)` 6건 · `country_detail(3)` China region_count 48, trilobita `genera_by_country("South Korea")` 31건 · `country_detail(45)` taxa_count 31, traceback 0, `127.0.0.1:8081` 만.
+- **2026-12-11 paleo-server: 0.3.11 → 0.3.12** (overlay 읽기 전용, MCP SSE 제거, devlog #072)
+  - `SCODA_OVERLAY_READONLY=1` (compose 기본): annotation·preference 쓰기 403, MCP 쓰기 도구 숨김. 풀려면 `deploy/.env` 에 `SCODA_OVERLAY_READONLY=0`.
+  - `/mcp/sse` 없음 — MCP 는 `/mcp` (Streamable HTTP) 만.
+  - 확인: healthy 0.3.12, 쓰기 3종 403, GET 200, MCP 도구 6개, trilobita South Korea 31건.

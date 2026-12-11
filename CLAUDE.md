@@ -19,7 +19,7 @@ It was extracted from the Trilobase project. There is **no domain-specific code*
 
 SCODA Engine provides:
 - FastAPI web server with manifest-driven generic viewer
-- MCP server for LLM integration (stdio + SSE)
+- MCP server for LLM integration (stdio + Streamable HTTP)
 - Tkinter GUI control panel
 - `.scoda` ZIP package format support
 - PyInstaller standalone build
@@ -50,7 +50,7 @@ scoda-engine/
 │   ├── app.py                  # FastAPI web server (multi-package APIRouter + CRUD)
 │   ├── entity_schema.py        # FieldDef/EntitySchema parser + validation
 │   ├── crud_engine.py          # Generic CRUD engine (FK, constraints, hooks)
-│   ├── mcp_server.py           # MCP server (stdio/SSE)
+│   ├── mcp_server.py           # MCP server (stdio/Streamable HTTP)
 │   ├── gui.py                  # Tkinter GUI
 │   ├── serve.py                # uvicorn launcher
 │   ├── serve_web.py            # Production web launcher (gunicorn/Docker)

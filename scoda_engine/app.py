@@ -44,6 +44,21 @@ def _require_admin():
     if SCODA_MODE != 'admin':
         raise HTTPException(status_code=403, detail="Admin mode required")
 
+
+def overlay_readonly() -> bool:
+    """True when the overlay DBs (annotations, preferences) must not be written.
+
+    Set SCODA_OVERLAY_READONLY=1. The production web server (serve_web) turns
+    it on by default: there the overlay is shared by every visitor.
+    """
+    return os.environ.get('SCODA_OVERLAY_READONLY', '0').strip() == '1'
+
+
+def _require_overlay_writable():
+    """Raise 403 if overlay writes are disabled."""
+    if overlay_readonly():
+        raise HTTPException(status_code=403, detail="Overlay is read-only on this server")
+
 # Tables that are SCODA metadata — excluded from auto-discovery
 SCODA_META_TABLES = {'artifact_metadata', 'provenance', 'schema_descriptions',
                      'ui_display_intent', 'ui_queries', 'ui_manifest'}
@@ -107,6 +122,7 @@ class ManifestResponse(BaseModel):
     engine_version: str = ""
     engine_name: str = "SCODA Desktop"
     mode: str = "viewer"
+    overlay_readonly: bool = False
 
 class AnnotationItem(BaseModel):
     id: int
@@ -634,6 +650,7 @@ def api_manifest(package: str, conn: sqlite3.Connection = Depends(get_package_db
             'engine_version': ENGINE_VERSION,
             'engine_name': ENGINE_NAME,
             'mode': SCODA_MODE,
+            'overlay_readonly': overlay_readonly(),
             'kind': 'meta-package',
             'meta_tree': pkg_obj.meta_tree,
             'package_bindings': pkg_obj.package_bindings,
@@ -642,6 +659,7 @@ def api_manifest(package: str, conn: sqlite3.Connection = Depends(get_package_db
     result = _fetch_manifest(conn)
     if result:
         result['mode'] = SCODA_MODE
+        result['overlay_readonly'] = overlay_readonly()
         return result
     return JSONResponse({'error': 'No manifest found'}, status_code=404)
 
@@ -681,6 +699,7 @@ class AnnotationCreate(BaseModel):
 def api_create_annotation(body: AnnotationCreate,
                           conn: sqlite3.Connection = Depends(get_package_db)):
     """Create a new annotation"""
+    _require_overlay_writable()
     data = body.model_dump()
     result, status = _create_annotation(conn, data)
     return JSONResponse(result, status_code=status)
@@ -691,6 +710,7 @@ def api_create_annotation(body: AnnotationCreate,
 def api_delete_annotation(annotation_id: int,
                           conn: sqlite3.Connection = Depends(get_package_db)):
     """Delete an annotation"""
+    _require_overlay_writable()
     result, status = _delete_annotation(conn, annotation_id)
     return JSONResponse(result, status_code=status)
 
@@ -744,6 +764,7 @@ def api_preference_get(key: str, conn: sqlite3.Connection = Depends(get_package_
 def api_preference_put(key: str, body: PreferenceValue,
                        conn: sqlite3.Connection = Depends(get_package_db)):
     """Store a preference value."""
+    _require_overlay_writable()
     cursor = conn.cursor()
     cursor.execute(
         "INSERT OR REPLACE INTO overlay.overlay_metadata (key, value) VALUES (?, ?)",
@@ -1184,6 +1205,7 @@ def legacy_manifest(conn: sqlite3.Connection = Depends(get_legacy_db)):
     result = _fetch_manifest(conn)
     if result:
         result['mode'] = SCODA_MODE
+        result['overlay_readonly'] = overlay_readonly()
         return result
     return JSONResponse({'error': 'No manifest found'}, status_code=404)
 
@@ -1351,7 +1373,7 @@ def package_index(request: Request, package: str):
 
 
 # ---------------------------------------------------------------------------
-# Mount MCP server (Streamable HTTP + SSE) at /mcp (opt-in via SCODA_ENABLE_MCP=1)
+# Mount MCP server (Streamable HTTP) at /mcp (opt-in via SCODA_ENABLE_MCP=1)
 # ---------------------------------------------------------------------------
 if os.environ.get('SCODA_ENABLE_MCP') == '1':
     from starlette.routing import Mount as _Mount, Route as _Route

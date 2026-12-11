@@ -131,6 +131,8 @@ def create_app():
     # Force read-only viewer mode (MCP disabled by default, no action needed)
     os.environ['SCODA_MODE'] = 'viewer'
     os.environ['SCODA_ENGINE_NAME'] = 'SCODA Server'
+    # The overlay is shared by every visitor: read-only unless asked otherwise.
+    os.environ.setdefault('SCODA_OVERLAY_READONLY', '1')
 
     scoda_path = os.environ.get('SCODA_PATH')
     if scoda_path:

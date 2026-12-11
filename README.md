@@ -24,7 +24,7 @@ A `.scoda` package bundles:
 - **CRUD framework**: manifest-driven entity editing with FK autocomplete, constraints, and hooks
 - **3-DB architecture**: canonical (read-only) + overlay (user edits) + dependency (ATTACH)
 - **Mobile responsive**: hamburger menu, slide-out tree drawer, adaptive controls
-- **MCP server**: 8 built-in tools + dynamic tools from `.scoda` packages, multi-package aware (stdio, Streamable HTTP, SSE)
+- **MCP server**: 8 built-in tools + dynamic tools from `.scoda` packages, multi-package aware (stdio, Streamable HTTP)
 - **Hub integration**: static registry for package discovery, download, and auto-update
 - **Docker deployment**: production-ready with gunicorn
 - **Offline support**: all vendor JS/CSS bundled (D3, Bootstrap, icons)
@@ -77,7 +77,7 @@ scoda-mcp --scoda-path /path/to/packages/      # several packages (tools take `p
 
 # HTTP mode (integrated with web server)
 scoda-serve --scoda-path mydata.scoda
-# MCP available at http://localhost:8080/mcp (Streamable HTTP) and /mcp/sse (SSE)
+# MCP available at http://localhost:8080/mcp (Streamable HTTP)
 ```
 
 ### GUI Control Panel
@@ -117,7 +117,7 @@ scoda-engine/
 │   ├── app.py                  # FastAPI server (multi-package APIRouter + CRUD)
 │   ├── entity_schema.py        # FieldDef/EntitySchema parser + validation
 │   ├── crud_engine.py          # Generic CRUD engine (FK, constraints, hooks)
-│   ├── mcp_server.py           # MCP server (stdio + SSE)
+│   ├── mcp_server.py           # MCP server (stdio + Streamable HTTP)
 │   ├── gui.py                  # Tkinter GUI control panel
 │   ├── serve.py                # uvicorn launcher
 │   ├── serve_web.py            # Production launcher (gunicorn/Docker)

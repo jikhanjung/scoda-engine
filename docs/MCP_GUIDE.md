@@ -123,8 +123,8 @@ python -m scoda_engine.mcp_server --scoda-path mydata.scoda
 python -m scoda_engine.mcp_server --scoda-path /path/to/packages/
 python -m scoda_engine.mcp_server --scoda-path a.scoda b.scoda --package a
 
-# Standalone HTTP mode (Streamable HTTP at /, SSE at /sse)
-python -m scoda_engine.mcp_server --mode sse --port 8081 --scoda-path /path/to/packages/
+# Standalone HTTP mode (Streamable HTTP at /)
+python -m scoda_engine.mcp_server --mode http --port 8081 --scoda-path /path/to/packages/
 
 # Health check
 curl http://localhost:8081/health
@@ -135,7 +135,6 @@ curl http://localhost:8081/health
 | Path | Transport | Notes |
 |------|-----------|-------|
 | `/mcp` or `/mcp/` | Streamable HTTP, stateless | Recommended. No session is kept, so it works behind several gunicorn workers. |
-| `/mcp/sse` + `/mcp/messages/` | SSE (legacy) | The session lives in one worker's memory: use only with a single worker. |
 | `/mcp/health` | — | Health check |
 
 ---
@@ -158,6 +157,8 @@ The server can query several packages at once (a scanned directory, several
   argument. A tool name defined by several packages gets a `package` enum and
   needs `package` unless the default package defines it.
 - Annotations are written to the overlay DB of the package the call targets.
+- With `SCODA_OVERLAY_READONLY=1` (the default of the production web server, `serve_web`) `add_annotation` and `delete_annotation` are not listed and refuse to run.
+- The SSE transport (`/mcp/sse`) was removed in 0.3.12; `--mode sse` remains only as an old name for `--mode http`.
 
 ---
 

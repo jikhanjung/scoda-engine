@@ -6,12 +6,11 @@ import argparse
 import logging
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
-from mcp.server.sse import SseServerTransport
 from mcp.types import Tool, TextContent
 import json
 import asyncio
 from starlette.applications import Starlette
-from starlette.routing import Mount, Route
+from starlette.routing import Route
 from starlette.responses import Response
 import uvicorn
 
@@ -159,6 +158,17 @@ def _execute_composite_for_mcp(conn, view_name, entity_id):
 # Meta-packages have no data DB and cannot be queried directly.
 
 PACKAGE_ARG = 'package'
+
+_WRITE_TOOLS = {'add_annotation', 'delete_annotation'}
+
+
+def _overlay_readonly():
+    """True when overlay writes are disabled (SCODA_OVERLAY_READONLY=1).
+
+    The production web server (serve_web) sets it by default; the annotation
+    write tools are then not listed and refuse to run.
+    """
+    return os.environ.get('SCODA_OVERLAY_READONLY', '0').strip() == '1'
 
 
 class PackageSelectionError(Exception):
@@ -454,7 +464,8 @@ def list_packages() -> dict:
             entry['queryable'] = True
         packages.append(entry)
 
-    result = {'default_package': default, 'packages': packages}
+    result = {'default_package': default, 'packages': packages,
+              'overlay_readonly': _overlay_readonly()}
     if not packages:
         result['mode'] = 'single-db'
         result['dynamic_tools'] = sorted(tools_by_pkg.get(None, []))
@@ -511,7 +522,7 @@ def _get_builtin_tools():
             names,
         )
 
-    return [
+    tools = [
         Tool(
             name="list_packages",
             description=(
@@ -571,6 +582,9 @@ def _get_builtin_tools():
             }, ["annotation_id"])
         ),
     ]
+    if _overlay_readonly():
+        tools = [t for t in tools if t.name not in _WRITE_TOOLS]
+    return tools
 
 
 # ---------------------------------------------------------------------------
@@ -729,6 +743,9 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
 def _dispatch(name, arguments):
     package = arguments.pop(PACKAGE_ARG, None) if name in _BUILTIN_TOOL_NAMES else None
 
+    if name in _WRITE_TOOLS and _overlay_readonly():
+        return {"error": "The overlay is read-only on this server; annotations cannot be added or deleted."}
+
     # --- Built-in tools ---
     if name == "list_packages":
         return list_packages()
@@ -777,9 +794,7 @@ class StreamableHTTPApp:
     """Stateless Streamable HTTP endpoint (ASGI app).
 
     Each request is self-contained: no session is kept between requests, so any
-    worker of a multi-worker server (gunicorn) can answer it. The SSE transport
-    below keeps its session in one worker's memory and only works with a single
-    worker.
+    worker of a multi-worker server (gunicorn) can answer it.
 
     A session manager is created per request so that this app needs no lifespan
     hook; mounted sub-applications do not get one from FastAPI.
@@ -796,56 +811,45 @@ def create_mcp_app() -> Starlette:
     """Create the MCP HTTP app for mounting (at /mcp) or standalone use.
 
     Endpoints, relative to the mount point:
-      /          Streamable HTTP, stateless (recommended; works with several workers)
-      /sse       SSE stream (legacy transport; single worker only)
-      /messages  SSE message POSTs
+      /          Streamable HTTP, stateless (works with several workers)
       /health    health check
+
+    The SSE transport (/sse, /messages) was removed in 0.3.12: it kept its
+    session in one worker's memory and failed behind several workers.
     """
-    sse = SseServerTransport("/messages/")
-
-    async def handle_sse(request):
-        """Handle SSE connections."""
-        async with sse.connect_sse(
-            request.scope, request.receive, request._send
-        ) as streams:
-            await app.run(
-                streams[0], streams[1], app.create_initialization_options()
-            )
-        return Response()
-
     async def health_check(request):
         """Simple health check endpoint."""
         return Response(
             content=json.dumps({
                 "status": "ok",
                 "service": "scoda-desktop-mcp",
-                "transports": ["streamable-http", "sse"],
+                "transports": ["streamable-http"],
+                "overlay_readonly": _overlay_readonly(),
             }),
             media_type="application/json"
         )
 
     return Starlette(
         routes=[
-            Route("/sse", endpoint=handle_sse),
-            # handle_post_message sends its own response: mount it as an ASGI app,
-            # not as a request/response endpoint.
-            Mount("/messages", app=sse.handle_post_message),
             Route("/health", endpoint=health_check),
             Route("/", endpoint=StreamableHTTPApp(), methods=["GET", "POST", "DELETE"]),
         ]
     )
 
 
-def run_sse(host: str = "localhost", port: int = 8081):
-    """Run MCP server in SSE mode (HTTP server for persistent connections)."""
+def run_http(host: str = "localhost", port: int = 8081):
+    """Run the MCP server standalone over HTTP (Streamable HTTP at /)."""
     starlette_app = create_mcp_app()
 
     logger.info("MCP Server (HTTP) starting on http://%s:%d", host, port)
     logger.info("   Streamable HTTP: http://%s:%d/", host, port)
-    logger.info("   SSE endpoint: http://%s:%d/sse", host, port)
     logger.info("   Health check: http://%s:%d/health", host, port)
 
     uvicorn.run(starlette_app, host=host, port=port, log_level="info")
+
+
+run_sse = run_http  # old name; the server no longer speaks SSE
+
 
 def _load_scoda_paths(paths, default_package=None):
     """Register .scoda files and scan directories into the default registry.
@@ -882,20 +886,20 @@ def main():
     parser = argparse.ArgumentParser(description="SCODA Desktop MCP Server")
     parser.add_argument(
         "--mode",
-        choices=["stdio", "sse"],
+        choices=["stdio", "http", "sse"],
         default="stdio",
-        help="Server mode: stdio (for Claude Desktop) or sse (HTTP server)"
+        help="Server mode: stdio (for Claude Desktop) or http (Streamable HTTP server; 'sse' is an old alias for http)"
     )
     parser.add_argument(
         "--host",
         default="localhost",
-        help="Host to bind SSE server to (SSE mode only)"
+        help="Host to bind the HTTP server to (http mode only)"
     )
     parser.add_argument(
         "--port",
         type=int,
         default=8081,
-        help="Port for SSE server (SSE mode only)"
+        help="Port for the HTTP server (http mode only)"
     )
     parser.add_argument(
         "--scoda-path",
@@ -923,8 +927,8 @@ def main():
     if args.mode == "stdio":
         asyncio.run(run_stdio())
     else:
-        # SSE mode runs synchronously with uvicorn
-        run_sse(args.host, args.port)
+        # http (or the old 'sse' alias): Streamable HTTP via uvicorn
+        run_http(args.host, args.port)
 
 if __name__ == "__main__":
     main()

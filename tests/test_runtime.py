@@ -58,10 +58,11 @@ class TestMCPMount:
         assert resp.status_code == 200
         assert resp.json()["status"] == "ok"
 
-    def test_mcp_messages_rejects_get(self, generic_client):
-        """MCP messages endpoint should reject GET (POST only)."""
-        resp = generic_client.get("/mcp/messages")
-        assert resp.status_code == 405
+    def test_mcp_sse_endpoints_removed(self, generic_client):
+        """SSE transport is gone (0.3.12): only Streamable HTTP at /mcp."""
+        for path in ("/mcp/sse", "/mcp/messages/"):
+            assert generic_client.get(path).status_code in (404, 405)
+        assert generic_client.get("/mcp/health").json()["transports"] == ["streamable-http"]
 
 
 # --- OpenAPI docs ---

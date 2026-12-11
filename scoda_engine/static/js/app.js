@@ -26,6 +26,7 @@ let showOnlyValid = true;  // Filter state
 
 // Admin mode state
 let appMode = 'viewer';  // Set from manifest response
+let overlayReadonly = false;  // Set from manifest response: hide annotation add/delete
 let entitySchemas = null; // Loaded from /api/entities
 
 // Manifest state
@@ -148,6 +149,7 @@ async function loadManifest() {
 
         // Capture admin mode
         if (data.mode) appMode = data.mode;
+        overlayReadonly = !!data.overlay_readonly;
 
         // Load entity schemas if admin mode
         if (appMode === 'admin') {
@@ -3054,7 +3056,7 @@ function buildAnnotationSectionHTML(entityType, entityId) {
             <div id="annotation-list-${entityType}-${entityId}">
                 <div class="loading">Loading notes...</div>
             </div>
-            <div class="annotation-form mt-2">
+            ${overlayReadonly ? '' : `<div class="annotation-form mt-2">
                 <div class="mb-2">
                     <select class="form-select form-select-sm" id="annotation-type-${entityType}-${entityId}">
                         <option value="note">Note</option>
@@ -3073,7 +3075,7 @@ function buildAnnotationSectionHTML(entityType, entityId) {
                     <button class="btn btn-sm btn-outline-primary"
                             onclick="addAnnotation('${entityType}', ${entityId})">Add</button>
                 </div>
-            </div>
+            </div>`}
         </div>`;
 }
 
@@ -3111,10 +3113,10 @@ async function loadAnnotations(entityType, entityId) {
                             ${a.author ? `<small class="text-muted ms-1">${a.author}</small>` : ''}
                             <small class="text-muted ms-1">${a.created_at}</small>
                         </div>
-                        <button class="btn btn-sm btn-outline-danger" style="padding:0 4px; font-size:0.7rem;"
+                        ${overlayReadonly ? '' : `<button class="btn btn-sm btn-outline-danger" style="padding:0 4px; font-size:0.7rem;"
                                 onclick="deleteAnnotation(${a.id}, '${entityType}', ${entityId})">
                             <i class="bi bi-x"></i>
-                        </button>
+                        </button>`}
                     </div>
                     <div style="margin-top:4px; font-size:0.9rem;">${a.content}</div>
                 </div>`;

@@ -43,7 +43,8 @@ The viewer will be available at `http://127.0.0.1:8081` (or the address set in `
 | `SCODA_PUBLIC_PORT` | `127.0.0.1:8081` | Host address and port (`[ip:]port`). Default is localhost only |
 | `SCODA_WORKERS` | `2` | Gunicorn worker count |
 | `SCODA_LOG_LEVEL` | `info` | Log level (debug, info, warning, error) |
-| `SCODA_ENABLE_MCP` | `0` | `1` serves MCP at `/mcp` (Streamable HTTP, stateless; works with several workers) and `/mcp/sse` (SSE, single worker only). Viewer mode still lets MCP clients add/delete annotations |
+| `SCODA_ENABLE_MCP` | `0` | `1` serves MCP at `/mcp` (Streamable HTTP, stateless; works with several workers) |
+| `SCODA_OVERLAY_READONLY` | `1` | Overlay DBs (annotations, preferences) are shared by every visitor; `1` refuses writes (web API 403, MCP annotation write tools hidden). `0` allows them |
 | `SCODA_HUB_SSL_CERT` | _(none)_ | CA bundle (PEM) path inside the container for the Hub sync |
 
 Packages and overlay DBs live in the named volume `scoda-data` (`/data`), so they

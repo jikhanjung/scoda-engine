@@ -123,8 +123,8 @@ python -m scoda_engine.mcp_server --scoda-path mydata.scoda
 python -m scoda_engine.mcp_server --scoda-path /path/to/packages/
 python -m scoda_engine.mcp_server --scoda-path a.scoda b.scoda --package a
 
-# 단독 HTTP 모드 (Streamable HTTP는 /, SSE는 /sse)
-python -m scoda_engine.mcp_server --mode sse --port 8081 --scoda-path /path/to/packages/
+# 단독 HTTP 모드 (Streamable HTTP는 /)
+python -m scoda_engine.mcp_server --mode http --port 8081 --scoda-path /path/to/packages/
 
 # Health check
 curl http://localhost:8081/health
@@ -135,7 +135,6 @@ curl http://localhost:8081/health
 | 경로 | 전송 방식 | 비고 |
 |------|-----------|------|
 | `/mcp` 또는 `/mcp/` | Streamable HTTP, stateless | 권장. 세션을 보관하지 않으므로 gunicorn 워커가 여럿이어도 동작한다. |
-| `/mcp/sse` + `/mcp/messages/` | SSE (구식) | 세션이 워커 하나의 메모리에 있다. 워커 1개일 때만 쓴다. |
 | `/mcp/health` | — | Health check |
 
 ---
@@ -154,6 +153,8 @@ curl http://localhost:8081/health
   붙고 `package` 없이 부를 수 있다. 여러 패키지가 같은 이름으로 정의한 도구는 `package` enum이 붙고,
   기본 패키지가 정의하지 않았다면 `package`가 필요하다.
 - annotation은 호출 대상 패키지의 overlay DB에 쓴다.
+- `SCODA_OVERLAY_READONLY=1`이면 (운영 웹 서버 `serve_web`의 기본값) `add_annotation`·`delete_annotation`이 목록에 나오지 않고 호출해도 거절한다.
+- SSE 전송(`/mcp/sse`)은 0.3.12에서 없앴다. `--mode sse`는 `--mode http`의 옛 이름으로만 남아 있다.
 
 ---
 

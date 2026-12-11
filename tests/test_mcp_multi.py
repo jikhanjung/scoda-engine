@@ -260,7 +260,7 @@ class TestStreamableHTTP:
         from scoda_engine.app import app
         with TestClient(app) as client:
             body = client.get("/mcp/health").json()
-        assert "streamable-http" in body["transports"]
+        assert body["transports"] == ["streamable-http"]
 
 
 # ---------------------------------------------------------------------------
@@ -303,3 +303,58 @@ class TestParamsJsonDeclaration:
         from scoda_engine.mcp_server import _execute_named_query_internal
         r = _execute_named_query_internal(conn, "bad_json", {"id": 1})
         assert r["rows"] == [{"label": "a"}]
+
+
+# ---------------------------------------------------------------------------
+# Read-only overlay (SCODA_OVERLAY_READONLY=1; serve_web default)
+# ---------------------------------------------------------------------------
+
+class TestOverlayReadonly:
+    def test_mcp_hides_and_refuses_write_tools(self, multi_registry, monkeypatch):
+        import asyncio
+        from scoda_engine.mcp_server import list_tools
+        monkeypatch.setenv("SCODA_OVERLAY_READONLY", "1")
+        names = {t.name for t in asyncio.run(list_tools())}
+        assert "add_annotation" not in names and "delete_annotation" not in names
+        assert "get_annotations" in names
+        res = _call("add_annotation", {
+            "entity_type": "item", "entity_id": 1, "entity_name": "x",
+            "annotation_type": "note", "content": "hi", "package": "alpha"})
+        assert "read-only" in res["error"]
+        assert "read-only" in _call("delete_annotation", {"annotation_id": 1, "package": "alpha"})["error"]
+        assert _call("get_annotations", {"entity_type": "item", "entity_id": 1, "package": "alpha"}) == []
+        assert _call("list_packages")["overlay_readonly"] is True
+
+    def test_mcp_writes_allowed_by_default(self, multi_registry, monkeypatch):
+        import asyncio
+        from scoda_engine.mcp_server import list_tools
+        monkeypatch.delenv("SCODA_OVERLAY_READONLY", raising=False)
+        assert "add_annotation" in {t.name for t in asyncio.run(list_tools())}
+
+    def test_web_api_refuses_overlay_writes(self, generic_client, monkeypatch):
+        monkeypatch.setenv("SCODA_OVERLAY_READONLY", "1")
+        body = {"entity_type": "item", "entity_id": 1, "entity_name": "x",
+                "annotation_type": "note", "content": "hi"}
+        assert generic_client.post("/api/test/annotations", json=body).status_code == 403
+        assert generic_client.delete("/api/test/annotations/1").status_code == 403
+        assert generic_client.put("/api/test/preferences/p", json={"value": 1}).status_code == 403
+        assert generic_client.get("/api/test/annotations/item/1").status_code == 200
+        assert generic_client.get("/api/test/manifest").json()["overlay_readonly"] is True
+
+    def test_web_api_writes_allowed_by_default(self, generic_client, monkeypatch):
+        monkeypatch.delenv("SCODA_OVERLAY_READONLY", raising=False)
+        body = {"entity_type": "item", "entity_id": 1, "entity_name": "x",
+                "annotation_type": "note", "content": "hi"}
+        assert generic_client.post("/api/test/annotations", json=body).status_code == 201
+        assert generic_client.get("/api/test/manifest").json()["overlay_readonly"] is False
+
+    def test_serve_web_defaults_to_readonly(self, monkeypatch):
+        import os
+        from scoda_engine import serve_web
+        # create_app() writes os.environ directly: give it a private copy.
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("SCODA_OVERLAY_READONLY", "SCODA_PATH")}
+        env["SCODA_HUB_SYNC_INTERVAL"] = "0"
+        monkeypatch.setattr(os, "environ", env)
+        serve_web.create_app()
+        assert env["SCODA_OVERLAY_READONLY"] == "1"
